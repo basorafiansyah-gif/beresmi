@@ -34,7 +34,10 @@ function getSessionSecret(): string {
 
   // Persist an instance-specific CSPRNG secret in data/.auth-secret so no static fallback exists in source
   const dataDir =
-    process.env.BERESIN_DATA_DIR?.trim() || path.join(process.cwd(), "data");
+    process.env.BERESIN_DATA_DIR?.trim() ||
+    (process.env.VERCEL === "1"
+      ? path.join("/tmp", "beresmi-data")
+      : path.join(process.cwd(), "data"));
   if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir)) {
     fs.mkdirSync(/*turbopackIgnore: true*/ dataDir, { recursive: true });
   }
@@ -175,7 +178,7 @@ export function shouldUseSecureCookie(request: Request): boolean {
 
   if (request.url.startsWith("https://")) return true;
   if (
-    process.env.TRUST_PROXY === "true" &&
+    (process.env.TRUST_PROXY === "true" || process.env.VERCEL === "1") &&
     request.headers.get("x-forwarded-proto") === "https"
   ) {
     return true;

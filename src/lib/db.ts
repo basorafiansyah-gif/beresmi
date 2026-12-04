@@ -136,7 +136,10 @@ export function getDb(): DatabaseSync {
   }
 
   const dataDir =
-    process.env.BERESIN_DATA_DIR?.trim() || path.join(process.cwd(), "data");
+    process.env.BERESIN_DATA_DIR?.trim() ||
+    (process.env.VERCEL === "1"
+      ? path.join("/tmp", "beresmi-data")
+      : path.join(process.cwd(), "data"));
   if (!fs.existsSync(/*turbopackIgnore: true*/ dataDir)) {
     fs.mkdirSync(/*turbopackIgnore: true*/ dataDir, { recursive: true });
   }

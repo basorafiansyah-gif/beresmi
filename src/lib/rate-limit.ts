@@ -15,7 +15,7 @@ function getBuckets(): Map<string, Bucket> {
 }
 
 export function getClientIp(request: Request): string {
-  if (process.env.TRUST_PROXY === "true") {
+  if (process.env.TRUST_PROXY === "true" || process.env.VERCEL === "1") {
     const forwarded = request.headers.get("x-forwarded-for");
     if (forwarded) {
       const parts = forwarded
