@@ -1,0 +1,508 @@
+import { getDb } from "./db";
+import type { ServiceCategory } from "./categories";
+import type { CityName } from "./locations";
+import type {
+  ChatMessage,
+  DispatchAttempt,
+  DispatchAttemptStatus,
+  ProviderProfile,
+  ProviderStatus,
+  ReviewItem,
+  ServiceRequestItem,
+  ServiceRequestStatus,
+  UserRole,
+} from "./types";
+export {
+  listAllProvidersForAdmin,
+  listReportsForAdmin,
+} from "./queries-admin";
+
+interface ProviderRow {
+  id: string;
+  user_id: string;
+  category: ServiceCategory;
+  business_name: string;
+  description: string;
+  price_estimate: string;
+  city: CityName;
+  district: string;
+  latitude: number;
+  longitude: number;
+  is_available: number;
+  status: ProviderStatus;
+  rating_avg: number;
+  review_count: number;
+  updated_at: string;
+}
+
+function mapProviderRow(row: ProviderRow): ProviderProfile {
+  return {
+    id: String(row.id),
+    user_id: String(row.user_id),
+    category: row.category,
+    business_name: String(row.business_name),
+    description: String(row.description),
+    price_estimate: String(row.price_estimate),
+    city: row.city,
+    district: String(row.district),
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    is_available: Boolean(row.is_available),
+    status: row.status,
+    rating_avg: Number(row.rating_avg),
+    review_count: Number(row.review_count),
+    updated_at: String(row.updated_at),
+  };
+}
+
+export function getProviderById(id: string): ProviderProfile | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM provider_profiles WHERE id = ?")
+    .get(id) as unknown as ProviderRow | undefined;
+  return row ? mapProviderRow(row) : null;
+}
+
+export function getProviderByUserId(userId: string): ProviderProfile | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM provider_profiles WHERE user_id = ?")
+    .get(userId) as unknown as ProviderRow | undefined;
+  return row ? mapProviderRow(row) : null;
+}
+
+export function getProviderStats(providerId: string): {
+  completed_count: number;
+  accepted_count: number;
+  active_request_id: string | null;
+} {
+  const db = getDb();
+  const counts = db
+    .prepare(
+      `SELECT
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
+        SUM(CASE WHEN status = 'accepted' THEN 1 ELSE 0 END) AS accepted_count
+       FROM service_requests
+       WHERE matched_provider_id = ?`
+    )
+    .get(providerId) as
+    | { completed_count: number | null; accepted_count: number | null }
+    | undefined;
+
+  const active = db
+    .prepare(
+      "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' ORDER BY accepted_at DESC LIMIT 1"
+    )
+    .get(providerId) as { id: string } | undefined;
+
+  return {
+    completed_count: Number(counts?.completed_count ?? 0),
+    accepted_count: Number(counts?.accepted_count ?? 0),
+    active_request_id: active ? String(active.id) : null,
+  };
+}
+
+export function getServiceRequestDetail(
+  requestId: string
+): (ServiceRequestItem & { matched_provider_user_id: string | null }) | null {
+  const db = getDb();
+  const reqRow = db
+    .prepare(
+      `SELECT
+        sr.*,
+        u.full_name AS customer_name,
+        pp.user_id AS matched_provider_user_id,
+        pp.business_name AS mp_business_name,
+        pp.price_estimate AS mp_price_estimate,
+        pp.city AS mp_city,
+        pp.district AS mp_district,
+        pp.latitude AS mp_latitude,
+        pp.longitude AS mp_longitude,
+        pp.rating_avg AS mp_rating_avg,
+        pp.review_count AS mp_review_count,
+        r.id AS review_id,
+        r.rating AS review_rating,
+        r.comment AS review_comment,
+        r.created_at AS review_created_at
+      FROM service_requests sr
+      JOIN users u ON u.id = sr.customer_id
+      LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
+      LEFT JOIN reviews r ON r.request_id = sr.id
+      WHERE sr.id = ?`
+    )
+    .get(requestId) as
+    | {
+        id: string;
+        customer_id: string;
+        customer_name: string;
+        category: ServiceCategory;
+        customer_lat: number;
+        customer_lng: number;
+        customer_district: string;
+        notes: string;
+        status: ServiceRequestStatus;
+        matched_provider_id: string | null;
+        matched_provider_user_id: string | null;
+        search_expires_at: string;
+        created_at: string;
+        accepted_at: string | null;
+        completed_at: string | null;
+        mp_business_name: string | null;
+        mp_price_estimate: string | null;
+        mp_city: CityName | null;
+        mp_district: string | null;
+        mp_latitude: number | null;
+        mp_longitude: number | null;
+        mp_rating_avg: number | null;
+        mp_review_count: number | null;
+        review_id: string | null;
+        review_rating: number | null;
+        review_comment: string | null;
+        review_created_at: string | null;
+      }
+    | undefined;
+
+  if (!reqRow) return null;
+
+  const attemptRows = db
+    .prepare(
+      `SELECT
+        da.*,
+        pp.business_name AS provider_business_name,
+        pp.district AS provider_district,
+        pp.city AS provider_city,
+        pp.rating_avg AS provider_rating_avg
+      FROM dispatch_attempts da
+      JOIN provider_profiles pp ON pp.id = da.provider_id
+      WHERE da.request_id = ?
+      ORDER BY da.attempt_order ASC`
+    )
+    .all(requestId) as Array<{
+    id: string;
+    request_id: string;
+    provider_id: string;
+    attempt_order: number;
+    distance_km: number;
+    status: DispatchAttemptStatus;
+    expires_at: string;
+    responded_at: string | null;
+    provider_business_name: string;
+    provider_district: string;
+    provider_city: CityName;
+    provider_rating_avg: number;
+  }>;
+
+  const attempts: DispatchAttempt[] = attemptRows.map((a) => ({
+    id: String(a.id),
+    request_id: String(a.request_id),
+    provider_id: String(a.provider_id),
+    attempt_order: Number(a.attempt_order) as 1 | 2 | 3,
+    distance_km: Number(a.distance_km),
+    status: a.status,
+    expires_at: String(a.expires_at),
+    responded_at: a.responded_at ? String(a.responded_at) : null,
+    provider_business_name: String(a.provider_business_name),
+    provider_district: String(a.provider_district),
+    provider_city: a.provider_city,
+    provider_rating_avg: Number(a.provider_rating_avg),
+  }));
+
+  const currentAttempt =
+    attempts.find((a) => a.status === "pending") ??
+    (attempts.length > 0 ? attempts[attempts.length - 1] : null);
+
+  return {
+    id: String(reqRow.id),
+    customer_id: String(reqRow.customer_id),
+    customer_name: String(reqRow.customer_name),
+    category: reqRow.category,
+    customer_lat: Number(reqRow.customer_lat),
+    customer_lng: Number(reqRow.customer_lng),
+    customer_district: String(reqRow.customer_district),
+    notes: String(reqRow.notes),
+    status: reqRow.status,
+    matched_provider_id: reqRow.matched_provider_id
+      ? String(reqRow.matched_provider_id)
+      : null,
+    matched_provider_user_id: reqRow.matched_provider_user_id
+      ? String(reqRow.matched_provider_user_id)
+      : null,
+    search_expires_at: String(reqRow.search_expires_at),
+    created_at: String(reqRow.created_at),
+    accepted_at: reqRow.accepted_at ? String(reqRow.accepted_at) : null,
+    completed_at: reqRow.completed_at ? String(reqRow.completed_at) : null,
+    matched_provider:
+      reqRow.matched_provider_id && reqRow.mp_business_name
+        ? {
+            id: String(reqRow.matched_provider_id),
+            business_name: String(reqRow.mp_business_name),
+            price_estimate: String(reqRow.mp_price_estimate),
+            city: reqRow.mp_city as CityName,
+            district: String(reqRow.mp_district),
+            latitude: Number(reqRow.mp_latitude),
+            longitude: Number(reqRow.mp_longitude),
+            rating_avg: Number(reqRow.mp_rating_avg),
+            review_count: Number(reqRow.mp_review_count),
+          }
+        : null,
+    current_attempt: currentAttempt,
+    attempts,
+    review: reqRow.review_id
+      ? {
+          id: String(reqRow.review_id),
+          rating: Number(reqRow.review_rating),
+          comment: String(reqRow.review_comment || ""),
+          created_at: String(reqRow.review_created_at || ""),
+        }
+      : null,
+  };
+}
+
+export function toPublicServiceRequest(
+  detail: ServiceRequestItem & { matched_provider_user_id: string | null }
+): ServiceRequestItem {
+  const { matched_provider_user_id: _omit, ...publicRequest } = detail;
+  void _omit;
+  return publicRequest;
+}
+
+export function getActiveCustomerRequestId(customerId: string): {
+  id: string;
+  status: ServiceRequestStatus;
+} | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT id, status FROM service_requests
+       WHERE customer_id = ? AND status IN ('searching', 'accepted')
+       ORDER BY created_at DESC LIMIT 1`
+    )
+    .get(customerId) as
+    | { id: string; status: ServiceRequestStatus }
+    | undefined;
+  return row ? { id: String(row.id), status: row.status } : null;
+}
+
+export function listRequestsForCustomer(
+  customerId: string
+): ServiceRequestItem[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT
+        sr.*,
+        pp.business_name AS mp_business_name,
+        pp.price_estimate AS mp_price_estimate,
+        pp.city AS mp_city,
+        pp.district AS mp_district,
+        pp.latitude AS mp_latitude,
+        pp.longitude AS mp_longitude,
+        pp.rating_avg AS mp_rating_avg,
+        pp.review_count AS mp_review_count,
+        r.id AS review_id,
+        r.rating AS review_rating,
+        r.comment AS review_comment,
+        r.created_at AS review_created_at
+      FROM service_requests sr
+      LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
+      LEFT JOIN reviews r ON r.request_id = sr.id
+      WHERE sr.customer_id = ?
+      ORDER BY sr.created_at DESC`
+    )
+    .all(customerId) as unknown as Array<{
+    id: string;
+    customer_id: string;
+    category: ServiceCategory;
+    customer_lat: number;
+    customer_lng: number;
+    customer_district: string;
+    notes: string;
+    status: ServiceRequestStatus;
+    matched_provider_id: string | null;
+    search_expires_at: string;
+    created_at: string;
+    accepted_at: string | null;
+    completed_at: string | null;
+    mp_business_name: string | null;
+    mp_price_estimate: string | null;
+    mp_city: CityName | null;
+    mp_district: string | null;
+    mp_latitude: number | null;
+    mp_longitude: number | null;
+    mp_rating_avg: number | null;
+    mp_review_count: number | null;
+    review_id: string | null;
+    review_rating: number | null;
+    review_comment: string | null;
+    review_created_at: string | null;
+  }>;
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    customer_id: String(row.customer_id),
+    category: row.category,
+    customer_lat: Number(row.customer_lat),
+    customer_lng: Number(row.customer_lng),
+    customer_district: String(row.customer_district),
+    notes: String(row.notes),
+    status: row.status,
+    matched_provider_id: row.matched_provider_id
+      ? String(row.matched_provider_id)
+      : null,
+    search_expires_at: String(row.search_expires_at),
+    created_at: String(row.created_at),
+    accepted_at: row.accepted_at ? String(row.accepted_at) : null,
+    completed_at: row.completed_at ? String(row.completed_at) : null,
+    matched_provider:
+      row.matched_provider_id && row.mp_business_name
+        ? {
+            id: String(row.matched_provider_id),
+            business_name: String(row.mp_business_name),
+            price_estimate: String(row.mp_price_estimate),
+            city: row.mp_city as CityName,
+            district: String(row.mp_district),
+            latitude: Number(row.mp_latitude),
+            longitude: Number(row.mp_longitude),
+            rating_avg: Number(row.mp_rating_avg),
+            review_count: Number(row.mp_review_count),
+          }
+        : null,
+    review: row.review_id
+      ? {
+          id: String(row.review_id),
+          rating: Number(row.review_rating),
+          comment: String(row.review_comment || ""),
+          created_at: String(row.review_created_at || ""),
+        }
+      : null,
+  }));
+}
+
+export function listRequestsForProvider(
+  providerProfileId: string
+): ServiceRequestItem[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT
+        sr.*,
+        u.full_name AS customer_name,
+        r.id AS review_id,
+        r.rating AS review_rating,
+        r.comment AS review_comment,
+        r.created_at AS review_created_at
+      FROM service_requests sr
+      JOIN users u ON u.id = sr.customer_id
+      LEFT JOIN reviews r ON r.request_id = sr.id
+      WHERE sr.matched_provider_id = ?
+      ORDER BY sr.created_at DESC`
+    )
+    .all(providerProfileId) as unknown as Array<{
+    id: string;
+    customer_id: string;
+    customer_name: string;
+    category: ServiceCategory;
+    customer_lat: number;
+    customer_lng: number;
+    customer_district: string;
+    notes: string;
+    status: ServiceRequestStatus;
+    matched_provider_id: string | null;
+    search_expires_at: string;
+    created_at: string;
+    accepted_at: string | null;
+    completed_at: string | null;
+    review_id: string | null;
+    review_rating: number | null;
+    review_comment: string | null;
+    review_created_at: string | null;
+  }>;
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    customer_id: String(row.customer_id),
+    customer_name: String(row.customer_name),
+    category: row.category,
+    customer_lat: Number(row.customer_lat),
+    customer_lng: Number(row.customer_lng),
+    customer_district: String(row.customer_district),
+    notes: String(row.notes),
+    status: row.status,
+    matched_provider_id: row.matched_provider_id
+      ? String(row.matched_provider_id)
+      : null,
+    search_expires_at: String(row.search_expires_at),
+    created_at: String(row.created_at),
+    accepted_at: row.accepted_at ? String(row.accepted_at) : null,
+    completed_at: row.completed_at ? String(row.completed_at) : null,
+    review: row.review_id
+      ? {
+          id: String(row.review_id),
+          rating: Number(row.review_rating),
+          comment: String(row.review_comment || ""),
+          created_at: String(row.review_created_at || ""),
+        }
+      : null,
+  }));
+}
+
+export function listMessagesForRequest(requestId: string): ChatMessage[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT m.id, m.request_id, m.sender_id, u.full_name AS sender_name, u.role AS sender_role, m.body, m.created_at
+       FROM messages m
+       JOIN users u ON u.id = m.sender_id
+       WHERE m.request_id = ?
+       ORDER BY m.created_at ASC`
+    )
+    .all(requestId) as unknown as Array<{
+    id: string;
+    request_id: string;
+    sender_id: string;
+    sender_name: string;
+    sender_role: UserRole;
+    body: string;
+    created_at: string;
+  }>;
+
+  return rows.map((r) => ({
+    id: String(r.id),
+    request_id: String(r.request_id),
+    sender_id: String(r.sender_id),
+    sender_name: String(r.sender_name),
+    sender_role: r.sender_role,
+    body: String(r.body),
+    created_at: String(r.created_at),
+  }));
+}
+
+export function listProviderReviews(providerId: string): ReviewItem[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT
+        r.id,
+        r.request_id,
+        u.full_name AS customer_name,
+        r.provider_id,
+        r.rating,
+        r.comment,
+        r.created_at
+      FROM reviews r
+      JOIN users u ON u.id = r.customer_id
+      WHERE r.provider_id = ?
+      ORDER BY r.created_at DESC`
+    )
+    .all(providerId) as unknown as ReviewItem[];
+
+  return rows.map((r) => ({
+    id: String(r.id),
+    request_id: String(r.request_id),
+    customer_name: String(r.customer_name),
+    provider_id: String(r.provider_id),
+    rating: Number(r.rating),
+    comment: String(r.comment),
+    created_at: String(r.created_at),
+  }));
+}

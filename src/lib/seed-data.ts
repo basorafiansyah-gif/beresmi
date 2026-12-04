@@ -1,0 +1,481 @@
+import type { DatabaseSync } from "node:sqlite";
+import { hashPasswordSync } from "./password";
+
+export function seedDatabase(db: DatabaseSync): void {
+  const existing = db
+    .prepare("SELECT COUNT(*) AS count FROM users")
+    .get() as { count: number } | undefined;
+
+  if (existing && Number(existing.count) > 0) {
+    return;
+  }
+
+  const now = "2026-12-01T09:00:00.000Z";
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_E2E_SEED !== "true"
+  ) {
+    const prodAdminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+    if (!prodAdminPassword || prodAdminPassword.length < 12) {
+      return;
+    }
+    db.prepare(
+      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, 'superadmin', 1, ?)"
+    ).run(
+      "usr-superadmin",
+      "admin@beresmi.id",
+      hashPasswordSync(prodAdminPassword),
+      "Superadmin Beresmi",
+      new Date().toISOString()
+    );
+    return;
+  }
+
+  const isDevOrDemo = true;
+
+  const adminPassword =
+    process.env.SEED_ADMIN_PASSWORD?.trim() || "AdminBeresmi123!";
+  const customerHash = hashPasswordSync("Customer123!");
+  const providerHash = hashPasswordSync("Provider123!");
+
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const insertUser = db.prepare(
+      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)"
+    );
+
+    if (adminPassword) {
+      insertUser.run(
+        "usr-superadmin",
+        "admin@beresmi.id",
+        hashPasswordSync(adminPassword),
+        "Superadmin Beresmi",
+        "superadmin",
+        now
+      );
+    }
+
+    insertUser.run(
+      "usr-customer-1",
+      "customer@beresmi.id",
+      customerHash,
+      "Andi Pratama",
+      "customer",
+      now
+    );
+    insertUser.run(
+      "usr-customer-2",
+      "rina@beresmi.id",
+      customerHash,
+      "Rina Kartika",
+      "customer",
+      now
+    );
+
+    if (isDevOrDemo) {
+      insertUser.run(
+        "usr-provider-unboarded",
+        "mitra.baru@beresmi.id",
+        providerHash,
+        "Hendra Wijaya",
+        "provider",
+        now
+      );
+    }
+
+    const providerSeed = [
+      {
+        userId: "usr-prov-1",
+        email: "ac1@beresmi.id",
+        fullName: "Daeng Ardi",
+        profileId: "prov-1",
+        category: "Servis AC/Elektronik",
+        businessName: "Dingin Jaya Servis AC Panakkukang",
+        description:
+          "Cuci AC split/inverter, isi freon R32/R410A, perbaikan kulkas dan mesin cuci panggilan cepat area Makassar.",
+        priceEstimate: "Rp 75.000 - Rp 150.000 / unit",
+        city: "Makassar",
+        district: "Panakkukang",
+        lat: -5.1538,
+        lng: 119.4468,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-2",
+        email: "ac2@beresmi.id",
+        fullName: "Syamsul Bahri",
+        profileId: "prov-2",
+        category: "Servis AC/Elektronik",
+        businessName: "Sejuk Mandiri AC Rappocini",
+        description:
+          "Servis AC bocor, ganti kapasitor, cuci besar, dan perbaikan dispenser/kulkas wilayah Makassar & Gowa.",
+        priceEstimate: "Rp 70.000 - Rp 180.000",
+        city: "Makassar",
+        district: "Rappocini",
+        lat: -5.1672,
+        lng: 119.4361,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-3",
+        email: "ac3@beresmi.id",
+        fullName: "Ilham Mansur",
+        profileId: "prov-3",
+        category: "Servis AC/Elektronik",
+        businessName: "Teknik Sejuk Maros",
+        description:
+          "Bongkar pasang AC baru/bekas, cuci berkala, perbaikan modul PCB AC & kulkas wilayah Maros dan Tamalanrea.",
+        priceEstimate: "Rp 70.000 - Rp 250.000",
+        city: "Maros",
+        district: "Turikale",
+        lat: -5.0052,
+        lng: 119.5735,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-4",
+        email: "bangunan1@beresmi.id",
+        fullName: "Pak Baso",
+        profileId: "prov-4",
+        category: "Tukang Bangunan",
+        businessName: "Tukang Bangunan Harian Pak Baso",
+        description:
+          "Renovasi dapur, pasang keramik, atap bocor, pengecatan rumah, dan plester dinding rapi bergaransi.",
+        priceEstimate: "Rp 160.000 - Rp 220.000 / hari",
+        city: "Makassar",
+        district: "Rappocini",
+        lat: -5.1662,
+        lng: 119.4369,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-5",
+        email: "bangunan2@beresmi.id",
+        fullName: "Kamaruddin",
+        profileId: "prov-5",
+        category: "Tukang Bangunan",
+        businessName: "Mandor Kamaruddin Konstruksi Maros",
+        description:
+          "Pekerjaan batu bata, pasang kanopi baja ringan, plafon PVC/gypsum, dan perbaikan rembesan atap.",
+        priceEstimate: "Rp 150.000 - Rp 210.000 / hari",
+        city: "Maros",
+        district: "Mandai",
+        lat: -5.0681,
+        lng: 119.5458,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-6",
+        email: "bangunan3@beresmi.id",
+        fullName: "Daeng Tiro",
+        profileId: "prov-6",
+        category: "Tukang Bangunan",
+        businessName: "Renovasi Cepat Somba Opu",
+        description:
+          "Perbaikan dak bocor, pasang pintu/jendela, acian dinding, dan perbaikan pagar rumah wilayah Gowa & Makassar.",
+        priceEstimate: "Rp 150.000 - Rp 200.000 / hari",
+        city: "Gowa",
+        district: "Somba Opu",
+        lat: -5.2065,
+        lng: 119.4548,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-7",
+        email: "ledeng1@beresmi.id",
+        fullName: "Rahmat Hidayat",
+        profileId: "prov-7",
+        category: "Tukang Ledeng/Pipa",
+        businessName: "Klinik Pipa & Pompa Air Tamalanrea",
+        description:
+          "Atasi pipa bocor, pasang tandon air, perbaikan pompa Shimizu/Sanyo, dan saluran mampet tanpa bongkar besar.",
+        priceEstimate: "Rp 100.000 - Rp 250.000",
+        city: "Makassar",
+        district: "Tamalanrea",
+        lat: -5.1338,
+        lng: 119.4932,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-8",
+        email: "ledeng2@beresmi.id",
+        fullName: "Syarifuddin",
+        profileId: "prov-8",
+        category: "Tukang Ledeng/Pipa",
+        businessName: "Tukang Pipa & Sanitary Sungguminasa",
+        description:
+          "Instalasi air panas/dingin, pasang kloset duduk, perbaikan kran patah, dan kuras tandon wilayah Gowa.",
+        priceEstimate: "Rp 90.000 - Rp 220.000",
+        city: "Gowa",
+        district: "Somba Opu",
+        lat: -5.2054,
+        lng: 119.4541,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-9",
+        email: "jahit1@beresmi.id",
+        fullName: "Ibu Hasnah",
+        profileId: "prov-9",
+        category: "Jasa Jahit",
+        businessName: "Rumah Jahit & Vermak Baji Gau",
+        description:
+          "Terima jahit kebaya, seragam kerja/sekolah, jas, serta vermak celana dan resleting cepat bisa ditunggu.",
+        priceEstimate: "Rp 25.000 - Rp 180.000",
+        city: "Makassar",
+        district: "Mamajang",
+        lat: -5.1564,
+        lng: 119.4162,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-10",
+        email: "jahit2@beresmi.id",
+        fullName: "Nurul Aulia",
+        profileId: "prov-10",
+        category: "Jasa Jahit",
+        businessName: "Modiste & Vermak Pallangga",
+        description:
+          "Jahit gamis, kemeja batik, potong panjang celana, serta rombak ukuran baju pesta dengan hasil rapi.",
+        priceEstimate: "Rp 20.000 - Rp 160.000",
+        city: "Gowa",
+        district: "Pallangga",
+        lat: -5.2238,
+        lng: 119.4439,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-11",
+        email: "sedotwc1@beresmi.id",
+        fullName: "H. Syahrul",
+        profileId: "prov-11",
+        category: "Sedot WC",
+        businessName: "Sedot WC & Limbah Manggala Bersih",
+        description:
+          "Armada tangki vakum bertenaga besar, selang panjang hingga 60 meter untuk lorong sempit. Kerja bersih & cepat.",
+        priceEstimate: "Rp 350.000 - Rp 550.000 / tangki",
+        city: "Makassar",
+        district: "Manggala",
+        lat: -5.1642,
+        lng: 119.4831,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-12",
+        email: "sedotwc2@beresmi.id",
+        fullName: "Ahmad Bakri",
+        profileId: "prov-12",
+        category: "Sedot WC",
+        businessName: "Layanan Sedot WC Maros-Makassar Express",
+        description:
+          "Sedot septic tank penuh, pelancaran WC tersumbat tanpa bahan kimia keras, siap dipanggil ke Maros & Biringkanaya.",
+        priceEstimate: "Rp 350.000 - Rp 500.000",
+        city: "Maros",
+        district: "Maros Baru",
+        lat: -5.0031,
+        lng: 119.5396,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-13",
+        email: "montir1@beresmi.id",
+        fullName: "Fajar Ramadhan",
+        profileId: "prov-13",
+        category: "Servis Motor/Mobil Panggilan",
+        businessName: "Montir Panggilan 24 Jam Makassar Selatan",
+        description:
+          "Jumper aki mobil/motor, ganti oli di rumah, servis injeksi, dan penanganan mogok darurat di jalan.",
+        priceEstimate: "Rp 80.000 - Rp 200.000 + suku cadang",
+        city: "Makassar",
+        district: "Tamalate",
+        lat: -5.1819,
+        lng: 119.4182,
+        isAvailable: 1,
+        status: "active",
+      },
+      {
+        userId: "usr-prov-14",
+        email: "montir2@beresmi.id",
+        fullName: "Rizal Hakim",
+        profileId: "prov-14",
+        category: "Servis Motor/Mobil Panggilan",
+        businessName: "Gowa Oto Panggilan (Motor & Mobil)",
+        description:
+          "Servis rutin motor matic/kopling, ganti kampas rem, cek kelistrikan mobil, dan penggantian aki antar-pasang.",
+        priceEstimate: "Rp 75.000 - Rp 180.000",
+        city: "Gowa",
+        district: "Somba Opu",
+        lat: -5.1972,
+        lng: 119.4685,
+        isAvailable: 1,
+        status: "active",
+      },
+    ];
+
+    const insertProvider = db.prepare(
+      `INSERT INTO provider_profiles (
+        id, user_id, category, business_name, description, price_estimate,
+        city, district, latitude, longitude, is_available, status,
+        rating_avg, review_count, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`
+    );
+
+    for (const p of providerSeed) {
+      insertUser.run(p.userId, p.email, providerHash, p.fullName, "provider", now);
+      insertProvider.run(
+        p.profileId,
+        p.userId,
+        p.category,
+        p.businessName,
+        p.description,
+        p.priceEstimate,
+        p.city,
+        p.district,
+        p.lat,
+        p.lng,
+        p.isAvailable,
+        p.status,
+        now
+      );
+    }
+
+    db.prepare(
+      `INSERT INTO service_requests (
+        id, customer_id, category, customer_lat, customer_lng, customer_district,
+        notes, status, matched_provider_id, search_expires_at, created_at, accepted_at, completed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?)`
+    ).run(
+      "req-seed-1",
+      "usr-customer-1",
+      "Servis AC/Elektronik",
+      -5.1536,
+      119.4494,
+      "Kec. Panakkukang, Makassar",
+      "Cuci 2 unit AC kamar 1 PK, air sempat menetes.",
+      "prov-1",
+      "2026-12-02T10:18:00.000Z",
+      "2026-12-02T10:15:00.000Z",
+      "2026-12-02T10:15:32.000Z",
+      "2026-12-02T12:40:00.000Z"
+    );
+
+    db.prepare(
+      `INSERT INTO dispatch_attempts (
+        id, request_id, provider_id, attempt_order, distance_km, status, expires_at, responded_at
+      ) VALUES (?, ?, ?, 1, 0.3, 'accepted', ?, ?)`
+    ).run(
+      "att-seed-1",
+      "req-seed-1",
+      "prov-1",
+      "2026-12-02T10:16:00.000Z",
+      "2026-12-02T10:15:32.000Z"
+    );
+
+    db.prepare(
+      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
+    ).run(
+      "msg-seed-1",
+      "req-seed-1",
+      "usr-prov-1",
+      "Halo Pak Andi, saya siap meluncur ke Panakkukang sekitar 20 menit lagi.",
+      "2026-12-02T10:16:10.000Z"
+    );
+    db.prepare(
+      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
+    ).run(
+      "msg-seed-2",
+      "req-seed-1",
+      "usr-customer-1",
+      "Siap Daeng, rumah pagar abu-abu di samping masjid.",
+      "2026-12-02T10:17:05.000Z"
+    );
+
+    db.prepare(
+      "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).run(
+      "rev-seed-1",
+      "req-seed-1",
+      "usr-customer-1",
+      "prov-1",
+      5,
+      "Teknisi datang tepat waktu, cuci 2 unit AC bersih dan dingin kembali.",
+      "2026-12-02T13:00:00.000Z"
+    );
+
+    db.prepare(
+      `INSERT INTO service_requests (
+        id, customer_id, category, customer_lat, customer_lng, customer_district,
+        notes, status, matched_provider_id, search_expires_at, created_at, accepted_at, completed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?)`
+    ).run(
+      "req-seed-2",
+      "usr-customer-2",
+      "Tukang Bangunan",
+      -5.1684,
+      119.4357,
+      "Kec. Rappocini, Makassar",
+      "Perbaikan talang atap bocor di area dapur belakang.",
+      "prov-4",
+      "2026-12-03T08:03:00.000Z",
+      "2026-12-03T08:00:00.000Z",
+      "2026-12-03T08:00:25.000Z",
+      "2026-12-03T13:15:00.000Z"
+    );
+
+    db.prepare(
+      "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).run(
+      "rev-seed-2",
+      "req-seed-2",
+      "usr-customer-2",
+      "prov-4",
+      4,
+      "Pengerjaan rapi dan kebocoran langsung beres.",
+      "2026-12-03T13:30:00.000Z"
+    );
+
+    db.exec(`
+      UPDATE provider_profiles
+      SET
+        rating_avg = COALESCE((
+          SELECT ROUND(AVG(r.rating), 1)
+          FROM reviews r
+          WHERE r.provider_id = provider_profiles.id
+        ), 0),
+        review_count = (
+          SELECT COUNT(*)
+          FROM reviews r
+          WHERE r.provider_id = provider_profiles.id
+        )
+    `);
+
+    db.prepare(
+      `INSERT INTO provider_reports (id, provider_id, reporter_id, reason, notes, is_resolved, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?)`
+    ).run(
+      "rep-seed-1",
+      "prov-5",
+      "usr-customer-2",
+      "price_mismatch",
+      "Estimasi awal berbeda saat di lokasi, mohon konfirmasi standar tarif mitra.",
+      "2026-12-04T16:10:00.000Z"
+    );
+
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
