@@ -13,6 +13,13 @@
 # testing
 /coverage
 
+# local sqlite database & runtime auth secret
+/data/
+/data-e2e/
+/playwright-report/
+/test-results/
+/e2e/.auth/
+
 # next.js
 /.next/
 /out/

@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Beresmi — Real-Time Dispatch Jasa Lokal (Makassar, Maros & Gowa)
 
-## Getting Started
+Progressive Web App (PWA) untuk menghubungkan customer dengan penyedia jasa lokal di **Makassar, Maros, dan Gowa** menggunakan mekanisme **real-time dispatch (3 kandidat terdekat × 60 detik, maks. 3 menit)**, ruang **In-App Chat**, peta OpenStreetMap + Leaflet, ulasan bintang 1–5, serta panel moderasi Superadmin.
 
-First, run the development server:
+## Stack Teknologi
+- **Framework:** Next.js 16 (App Router, TypeScript)
+- **Styling:** Tailwind CSS v4 (`Plus Jakarta Sans` & `Inter`)
+- **Peta:** OpenStreetMap + Leaflet (`leaflet`)
+- **Database:** SQLite (`node:sqlite` / `DatabaseSync`, tersimpan di `data/beresmi.db`)
+- **PWA:** `public/manifest.json` & `public/sw.js`
+
+## Menjalankan Proyek
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Untuk mode produksi, salin `.env.example` ke `.env` lalu isi `AUTH_SECRET` dan `SEED_ADMIN_PASSWORD`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm run start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Buka `http://localhost:3000`. Database SQLite otomatis diinisialisasi saat pertama kali endpoint atau halaman diakses.
 
-## Learn More
+## Akun Demo (Mode Development / `SEED_DEMO_DATA=true`)
+- **Customer:** `customer@beresmi.id` / `Customer123!`
+- **Mitra Servis AC #1 (Panakkukang):** `ac1@beresmi.id` / `Provider123!`
+- **Mitra Servis AC #2 (Rappocini):** `ac2@beresmi.id` / `Provider123!`
+- **Mitra Servis AC #3 (Turikale, Maros):** `ac3@beresmi.id` / `Provider123!`
+- **Mitra Belum Onboarding:** `mitra.baru@beresmi.id` / `Provider123!`
+- **Superadmin:** `admin@beresmi.id` / `AdminBeresmi123!`
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 6 Kategori Jasa Baku
+1. `Tukang Bangunan`
+2. `Servis AC/Elektronik`
+3. `Jasa Jahit`
+4. `Sedot WC`
+5. `Tukang Ledeng/Pipa`
+6. `Servis Motor/Mobil Panggilan`
