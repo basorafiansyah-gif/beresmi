@@ -1,0 +1,44 @@
+import React from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
+import {
+  listAllProvidersForAdmin,
+  listReportsForAdmin,
+} from "@/lib/queries";
+import { AdminPanelClient } from "@/components/AdminPanelClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminPage() {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/login?next=/admin");
+  }
+
+  if (user.role !== "superadmin") {
+    return (
+      <div className="mx-auto max-w-lg rounded-[14px] border border-[#FECACA] bg-white p-8 text-center">
+        <h1 className="font-heading text-xl font-bold text-[#0F172A]">
+          Akses Ditolak
+        </h1>
+        <p className="mt-2 text-sm text-[#475569]">
+          Panel moderasi ini hanya dapat diakses oleh akun Superadmin Beresin.
+        </p>
+        <Link
+          href="/"
+          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#0F766E] px-5 py-2 text-sm font-semibold text-white"
+        >
+          Kembali ke Beranda
+        </Link>
+      </div>
+    );
+  }
+
+  const reports = listReportsForAdmin();
+  const providers = listAllProvidersForAdmin();
+
+  return (
+    <AdminPanelClient initialReports={reports} initialProviders={providers} />
+  );
+}
