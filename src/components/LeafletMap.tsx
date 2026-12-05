@@ -14,7 +14,7 @@ interface LeafletMapProps {
 
 const PIN_SVG = `
 <svg width="34" height="44" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M17 2C8.716 2 2 8.716 2 17C2 28.25 17 42 17 42C17 42 32 28.25 32 17C32 8.716 25.284 2 17 2Z" fill="#EA580C" stroke="#FFFFFF" stroke-width="2.5"/>
+  <path d="M17 2C8.716 2 2 8.716 2 17C2 28.25 17 42 17 42C17 42 32 28.25 32 17C32 8.716 25.284 2 17 2Z" fill="#047857" stroke="#FFFFFF" stroke-width="2.5"/>
   <circle cx="17" cy="17" r="6" fill="#FFFFFF"/>
 </svg>
 `;
@@ -81,7 +81,7 @@ export default function LeafletMap({
 
       if (mode === "view" && label) {
         const popupEl = document.createElement("span");
-        popupEl.className = "font-semibold text-[#1C1917]";
+        popupEl.className = "font-semibold text-[#0F172A]";
         popupEl.textContent = label;
         marker.bindPopup(popupEl);
       }
@@ -143,7 +143,7 @@ export default function LeafletMap({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-2xl border border-[#E7E5E4] bg-[#F5F5F4] ${heightClass}`}
+      className={`relative w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F1F5F9] ${heightClass}`}
     >
       <div
         ref={containerRef}

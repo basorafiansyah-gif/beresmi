@@ -159,7 +159,7 @@ export function ChatRoomClient({
                 ? "/history"
                 : "/provider/dashboard"
           }
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-[#57534E] transition-colors hover:text-[#EA580C]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-[#475569] transition-colors hover:text-[#047857]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {isReadOnlyAdmin
@@ -173,9 +173,9 @@ export function ChatRoomClient({
           <button
             type="button"
             onClick={() => setShowMap((prev) => !prev)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#FFF7ED]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#ECFDF5]"
           >
-            <MapPin className="h-4 w-4 text-[#EA580C]" />
+            <MapPin className="h-4 w-4 text-[#047857]" />
             {showMap ? "Tutup Peta" : "Lihat Peta Lokasi"}
           </button>
 
@@ -183,7 +183,7 @@ export function ChatRoomClient({
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2 text-xs font-semibold text-[#57534E] transition-colors hover:border-[#FECACA] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#FECACA] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
             >
               <Flag className="h-4 w-4" />
               Laporkan
@@ -193,11 +193,11 @@ export function ChatRoomClient({
       </div>
 
       {/* Order Header Card */}
-      <section className="rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-0.5 text-xs font-bold text-[#C2410C]">
+              <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
                 {request.category}
               </span>
               <RequestStatusBadge status={request.status} />
@@ -205,10 +205,10 @@ export function ChatRoomClient({
 
             {isCustomer && matched ? (
               <>
-                <h1 className="mt-2 font-heading text-xl font-extrabold text-[#1C1917]">
+                <h1 className="mt-2 font-heading text-xl font-extrabold text-[#0F172A]">
                   {matched.business_name}
                 </h1>
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#57534E] tabular-nums">
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#475569] tabular-nums">
                   <span>
                     Kec. {matched.district}, {matched.city}
                   </span>
@@ -221,17 +221,17 @@ export function ChatRoomClient({
               </>
             ) : (
               <>
-                <h1 className="mt-2 font-heading text-xl font-extrabold text-[#1C1917]">
+                <h1 className="mt-2 font-heading text-xl font-extrabold text-[#0F172A]">
                   Pesanan dari {request.customer_name ?? "Customer"}
                 </h1>
-                <p className="mt-1 text-xs text-[#57534E]">
+                <p className="mt-1 text-xs text-[#475569]">
                   Lokasi: {request.customer_district}
                 </p>
               </>
             )}
 
-            <p className="mt-2.5 rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] px-3 py-2 text-xs text-[#57534E]">
-              <strong className="text-[#1C1917]">Kebutuhan:</strong>{" "}
+            <p className="mt-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#475569]">
+              <strong className="text-[#0F172A]">Kebutuhan:</strong>{" "}
               {request.notes}
             </p>
           </div>
@@ -244,7 +244,7 @@ export function ChatRoomClient({
               transition={SPRING_TACTILE}
               onClick={handleMarkCompleted}
               disabled={completing}
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#166534] disabled:opacity-60"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-[#047857]/20 transition-colors hover:bg-[#065F46] disabled:opacity-60"
             >
               {completing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -265,9 +265,9 @@ export function ChatRoomClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={STATE_TRANSITION}
-            className="rounded-2xl border border-[#E7E5E4] bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
           >
-            <p className="mb-2 text-xs font-semibold text-[#57534E]">
+            <p className="mb-2 text-xs font-semibold text-[#475569]">
               {mapLabel} •{" "}
               <span className="tabular-nums">
                 {mapLat.toFixed(5)}, {mapLng.toFixed(5)}
@@ -297,12 +297,12 @@ export function ChatRoomClient({
       )}
 
       {/* Real-Time Chat Messages Thread */}
-      <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white shadow-sm">
-        <div className="border-b border-[#E7E5E4] px-4 py-3">
-          <h2 className="font-heading text-sm font-bold text-[#1C1917]">
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div className="border-b border-[#E2E8F0] px-4 py-3">
+          <h2 className="font-heading text-sm font-bold text-[#0F172A]">
             In-App Chat Koordinasi
           </h2>
-          <p className="text-xs text-[#78716C]">
+          <p className="text-xs text-[#64748B]">
             {request.status === "accepted"
               ? "Sepakati jam kedatangan, alamat detail, dan estimasi biaya sebelum pengerjaan."
               : "Layanan selesai — percakapan dalam mode arsip."}
@@ -311,10 +311,10 @@ export function ChatRoomClient({
 
         <div
           data-lenis-prevent
-          className="h-[340px] space-y-3 overflow-y-auto bg-[#FAF8F5] p-4"
+          className="h-[340px] space-y-3 overflow-y-auto bg-[#F8FAFC] p-4"
         >
           {messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-center text-sm text-[#78716C]">
+            <div className="flex h-full items-center justify-center text-center text-sm text-[#64748B]">
               Belum ada pesan. Mulai koordinasi dengan mengirim pesan di bawah.
             </div>
           ) : (
@@ -330,20 +330,20 @@ export function ChatRoomClient({
                     isMine ? "items-end" : "items-start"
                   }`}
                 >
-                  <span className="mb-1 text-[11px] font-semibold text-[#78716C]">
+                  <span className="mb-1 text-[11px] font-semibold text-[#64748B]">
                     {isMine ? "Anda" : msg.sender_name}
                   </span>
                   <div
                     className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                       isMine
-                        ? "bg-[#EA580C] text-white"
-                        : "border border-[#E7E5E4] bg-white text-[#1C1917]"
+                        ? "bg-[#047857] text-white"
+                        : "border border-[#E2E8F0] bg-white text-[#0F172A]"
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                     <span
                       className={`mt-1 block text-right text-[10px] tabular-nums ${
-                        isMine ? "text-white/80" : "text-[#78716C]"
+                        isMine ? "text-white/80" : "text-[#64748B]"
                       }`}
                     >
                       {new Date(msg.created_at).toLocaleTimeString("id-ID", {
@@ -371,14 +371,14 @@ export function ChatRoomClient({
         {isReadOnlyAdmin ? (
           <div
             data-testid="admin-readonly-banner"
-            className="border-t border-[#E7E5E4] bg-[#FAF8F5] px-4 py-3 text-center text-xs font-medium text-[#78716C]"
+            className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-center text-xs font-medium text-[#64748B]"
           >
             Mode pantau Superadmin (baca-saja).
           </div>
         ) : request.status === "accepted" ? (
           <form
             onSubmit={handleSendMessage}
-            className="flex items-center gap-2 border-t border-[#E7E5E4] bg-white p-3"
+            className="flex items-center gap-2 border-t border-[#E2E8F0] bg-white p-3"
           >
             <input
               type="text"
@@ -387,14 +387,14 @@ export function ChatRoomClient({
               onChange={(e) => setMessageInput(e.target.value)}
               placeholder="Ketik pesan untuk koordinasi lokasi & jadwal..."
               aria-label="Ketik pesan chat"
-              className="min-h-[44px] flex-1 rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F97316]/20"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
             />
             <motion.button
               whileTap={{ scale: 0.96 }}
               type="submit"
               disabled={sending || !messageInput.trim()}
               aria-label="Kirim pesan"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-50"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#065F46] disabled:opacity-50"
             >
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -405,7 +405,7 @@ export function ChatRoomClient({
             </motion.button>
           </form>
         ) : (
-          <div className="border-t border-[#E7E5E4] bg-[#FAF8F5] px-4 py-3 text-center text-xs font-medium text-[#78716C]">
+          <div className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-center text-xs font-medium text-[#64748B]">
             Sesi chat ditutup karena pesanan telah selesai.
           </div>
         )}

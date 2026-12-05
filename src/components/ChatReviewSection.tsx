@@ -68,7 +68,7 @@ export function ChatReviewSection({
   }
 
   return (
-    <section className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
       <AnimatePresence mode="wait" initial={false}>
         {review ? (
           <motion.div
@@ -80,13 +80,13 @@ export function ChatReviewSection({
             className="space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#1C1917]">
+              <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#0F172A]">
                 <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
                 Ulasan Layanan Selesai
               </h2>
               <StarDisplay rating={review.rating} size="md" />
             </div>
-            <p className="rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] p-3 text-sm text-[#1C1917]">
+            <p className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-sm text-[#0F172A]">
               {review.comment}
             </p>
           </motion.div>
@@ -101,16 +101,16 @@ export function ChatReviewSection({
             className="space-y-3"
           >
           <div>
-            <h2 className="font-heading text-base font-bold text-[#1C1917]">
+            <h2 className="font-heading text-base font-bold text-[#0F172A]">
               Layanan Selesai — Beri Rating & Ulasan
             </h2>
-            <p className="mt-0.5 text-xs text-[#57534E]">
+            <p className="mt-0.5 text-xs text-[#475569]">
               Penilaian Anda membantu warga Makassar, Maros & Gowa memilih teknisi terbaik.
             </p>
           </div>
 
           <div>
-            <span className="mb-1 block text-xs font-semibold text-[#1C1917]">
+            <span className="mb-1 block text-xs font-semibold text-[#0F172A]">
               Rating (1–5 Bintang)
             </span>
             <StarPicker
@@ -124,11 +124,11 @@ export function ChatReviewSection({
             <div className="mb-1 flex items-center justify-between">
               <label
                 htmlFor="chat-review-comment"
-                className="text-xs font-semibold text-[#57534E]"
+                className="text-xs font-semibold text-[#475569]"
               >
                 Komentar Ulasan
               </label>
-              <span className="text-xs text-[#78716C] tabular-nums">
+              <span className="text-xs text-[#64748B] tabular-nums">
                 {comment.length}/500
               </span>
             </div>
@@ -140,7 +140,7 @@ export function ChatReviewSection({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Bagaimana ketepatan waktu, hasil kerja, dan biayanya?"
-              className="w-full rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 text-sm text-[#1C1917] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20"
+              className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
             />
           </div>
 
@@ -156,7 +156,7 @@ export function ChatReviewSection({
           <button
             type="submit"
             disabled={submittingReview}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#065F46] disabled:opacity-60"
           >
             {submittingReview ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -172,7 +172,7 @@ export function ChatReviewSection({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={STATE_TRANSITION}
-            className="text-sm font-medium text-[#57534E]"
+            className="text-sm font-medium text-[#475569]"
           >
             Pesanan telah ditandai selesai. Menunggu ulasan dari customer.
           </motion.p>

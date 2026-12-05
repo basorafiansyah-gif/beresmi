@@ -1,4 +1,4 @@
-const CACHE_NAME = "beresmi-pwa-v3";
+const CACHE_NAME = "beresmi-pwa-v4";
 const STATIC_ASSETS = [
   "/",
   "/offline",

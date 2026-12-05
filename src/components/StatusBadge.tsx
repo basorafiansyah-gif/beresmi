@@ -4,16 +4,16 @@ import type { ServiceRequestStatus } from "@/lib/types";
 export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
   if (isAvailable) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#15803D]">
-        <span className="h-2 w-2 rounded-full bg-[#15803D]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+        <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
         Online
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F4] px-2.5 py-1 text-xs font-semibold text-[#57534E]">
-      <span className="h-2 w-2 rounded-full bg-[#78716C]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#475569]">
+      <span className="h-2 w-2 rounded-full bg-[#64748B]" aria-hidden="true" />
       Offline
     </span>
   );
@@ -26,7 +26,7 @@ export function AccountStatusBadge({
 }) {
   if (status === "active") {
     return (
-      <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#15803D]">
+      <span className="inline-flex items-center rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
         Aktif
       </span>
     );
@@ -46,15 +46,15 @@ export function RequestStatusBadge({
   const styles: Record<ServiceRequestStatus, { label: string; cls: string }> = {
     searching: {
       label: "Mencari Mitra",
-      cls: "bg-[#FFEDD5] text-[#C2410C]",
+      cls: "border border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]",
     },
     accepted: {
       label: "Diterima • Chat Aktif",
-      cls: "bg-[#DCFCE7] text-[#15803D]",
+      cls: "border border-[#D1FAE5] bg-[#ECFDF5] text-[#047857]",
     },
     completed: {
       label: "Selesai",
-      cls: "bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]",
+      cls: "border border-[#A7F3D0] bg-[#F0FDF4] text-[#065F46]",
     },
     no_provider_available: {
       label: "Tidak Ada Mitra",
@@ -62,7 +62,7 @@ export function RequestStatusBadge({
     },
     cancelled: {
       label: "Dibatalkan",
-      cls: "bg-[#F5F5F4] text-[#57534E]",
+      cls: "bg-[#F1F5F9] text-[#475569]",
     },
   };
 

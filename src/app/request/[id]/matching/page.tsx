@@ -23,13 +23,13 @@ export default async function MatchingPage({
 
   if (!detail) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-[#E7E5E4] bg-white p-8 text-center shadow-sm">
-        <h1 className="font-heading text-xl font-bold text-[#1C1917]">
+      <div className="mx-auto max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center shadow-sm">
+        <h1 className="font-heading text-xl font-bold text-[#0F172A]">
           Permintaan Tidak Ditemukan
         </h1>
         <Link
           href="/"
-          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#EA580C] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#C2410C]"
+          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#047857] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]"
         >
           Kembali ke Beranda
         </Link>
@@ -40,15 +40,15 @@ export default async function MatchingPage({
   if (detail.customer_id !== user.id && user.role !== "superadmin") {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-[#FECACA] bg-white p-8 text-center shadow-sm">
-        <h1 className="font-heading text-xl font-bold text-[#1C1917]">
+        <h1 className="font-heading text-xl font-bold text-[#0F172A]">
           Akses Ditolak
         </h1>
-        <p className="mt-2 text-sm text-[#57534E]">
+        <p className="mt-2 text-sm text-[#475569]">
           Anda tidak memiliki akses untuk memantau permintaan ini.
         </p>
         <Link
           href="/"
-          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#EA580C] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#C2410C]"
+          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#047857] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]"
         >
           Kembali ke Beranda
         </Link>

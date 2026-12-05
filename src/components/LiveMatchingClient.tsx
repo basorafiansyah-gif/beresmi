@@ -119,9 +119,9 @@ export function LiveMatchingClient({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <section className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm sm:p-6">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1 text-xs font-bold text-[#C2410C]">
+          <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
             {request.category}
           </span>
           <RequestStatusBadge status={request.status} />
@@ -139,14 +139,14 @@ export function LiveMatchingClient({
               className="mt-5 space-y-5"
             >
             <div className="flex items-start gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] text-[#EA580C]">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D1FAE5] bg-[#ECFDF5] text-[#047857]">
                 <Radio className="h-6 w-6 animate-pulse" aria-hidden="true" />
               </span>
               <div>
-                <h1 className="font-heading text-xl font-extrabold text-[#1C1917]">
+                <h1 className="font-heading text-xl font-extrabold text-[#0F172A]">
                   Mencari Penyedia Jasa Terdekat...
                 </h1>
-                <p className="mt-1 text-sm text-[#57534E]">
+                <p className="mt-1 text-sm text-[#475569]">
                   Permintaan Anda dikirim bergiliran ke maksimal 3 penyedia jasa terdekat (60 detik per kandidat).
                 </p>
               </div>
@@ -154,9 +154,9 @@ export function LiveMatchingClient({
 
             {/* Dual Countdown Cards */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-[#E7E5E4] bg-[#FAF8F5] p-4">
+              <div className="rounded-2xl border border-[#D1FAE5] bg-[#F0FDF4] p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wide text-[#78716C]">
+                  <span className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
                     Timer Kandidat Saat Ini
                   </span>
                   {candidateSecRemaining <= 15 && candidateSecRemaining > 0 && (
@@ -172,27 +172,27 @@ export function LiveMatchingClient({
                   className={`mt-1.5 font-heading text-3xl font-extrabold tabular-nums ${
                     candidateSecRemaining <= 15
                       ? "text-[#DC2626]"
-                      : "text-[#EA580C]"
+                      : "text-[#047857]"
                   }`}
                 >
                   {formatCountdownMMSS(candidateSecRemaining)}
                 </p>
-                <p className="mt-1 text-xs text-[#57534E]">
+                <p className="mt-1 text-xs text-[#475569]">
                   {currentAttempt
                     ? `Menghubungi kandidat #${currentAttempt.attempt_order} dari 3`
                     : "Menyiapkan kandidat berikutnya..."}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#E7E5E4] bg-[#FAF8F5] p-4">
-                <span className="text-xs font-bold uppercase tracking-wide text-[#78716C]">
+              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
                   Batas Total Pencarian (3 Menit)
                 </span>
-                <p className="mt-1.5 flex items-center gap-2 font-heading text-3xl font-extrabold text-[#1C1917] tabular-nums">
-                  <Clock className="h-6 w-6 text-[#78716C]" aria-hidden="true" />
+                <p className="mt-1.5 flex items-center gap-2 font-heading text-3xl font-extrabold text-[#0F172A] tabular-nums">
+                  <Clock className="h-6 w-6 text-[#EA580C]" aria-hidden="true" />
                   {formatCountdownMMSS(totalSecRemaining)}
                 </p>
-                <p className="mt-1 text-xs text-[#57534E]">
+                <p className="mt-1 text-xs text-[#475569]">
                   Otomatis dialihkan ke chat begitu diterima
                 </p>
               </div>
@@ -200,13 +200,13 @@ export function LiveMatchingClient({
 
             {/* Vertical Timeline Candidate Stepper */}
             <div className="space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wide text-[#78716C]">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
                 Status Penawaran Kandidat
               </h2>
               <ol className="relative space-y-3 pl-9">
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-5 left-3.5 top-5 w-0.5 bg-[#E7E5E4]"
+                  className="absolute bottom-5 left-3.5 top-5 w-0.5 bg-[#E2E8F0]"
                 />
                 {[1, 2, 3].map((step) => {
                   const attempt = request.attempts?.find(
@@ -218,14 +218,14 @@ export function LiveMatchingClient({
                   const isExpired = attempt?.status === "expired";
 
                   const nodeClass = isPending
-                    ? "border-[#EA580C] bg-[#EA580C] text-white ring-4 ring-[#FFEDD5]"
+                    ? "border-[#047857] bg-[#047857] text-white ring-4 ring-[#D1FAE5]"
                     : isAccepted
-                      ? "border-[#15803D] bg-[#15803D] text-white"
+                      ? "border-[#047857] bg-[#047857] text-white"
                       : isRejected
                         ? "border-[#FECACA] bg-[#FEE2E2] text-[#DC2626]"
                         : isExpired
                           ? "border-[#FDE68A] bg-[#FEF3C7] text-[#D97706]"
-                          : "border-[#E7E5E4] bg-[#FAF8F5] text-[#78716C]";
+                          : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]";
 
                   return (
                     <li key={step} className="relative">
@@ -238,21 +238,21 @@ export function LiveMatchingClient({
                       <div
                         className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors ${
                           isPending
-                            ? "border-[#F97316] bg-[#FFF7ED]"
-                            : "border-[#E7E5E4] bg-white"
+                            ? "border-[#047857] bg-[#ECFDF5]"
+                            : "border-[#E2E8F0] bg-white"
                         }`}
                       >
                         <div className="min-w-0">
-                          <span className="font-bold text-[#1C1917]">
+                          <span className="font-bold text-[#0F172A]">
                             Kandidat #{step}
                           </span>
                           {attempt ? (
-                            <p className="truncate text-xs text-[#57534E] tabular-nums">
+                            <p className="truncate text-xs text-[#475569] tabular-nums">
                               {attempt.provider_business_name} •{" "}
                               {formatDistanceKm(attempt.distance_km)}
                             </p>
                           ) : (
-                            <p className="text-xs text-[#78716C]">
+                            <p className="text-xs text-[#64748B]">
                               Menunggu giliran jika kandidat sebelumnya menolak/habis waktu
                             </p>
                           )}
@@ -260,7 +260,7 @@ export function LiveMatchingClient({
 
                         <span className="shrink-0 text-xs font-bold">
                           {!attempt && (
-                            <span className="text-[#78716C]">Antrean</span>
+                            <span className="text-[#64748B]">Antrean</span>
                           )}
                           {isPending && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[#C2410C]">
@@ -275,7 +275,7 @@ export function LiveMatchingClient({
                             <span className="text-[#D97706]">Waktu Habis</span>
                           )}
                           {isAccepted && (
-                            <span className="text-[#15803D]">Diterima</span>
+                            <span className="text-[#047857]">Diterima</span>
                           )}
                         </span>
                       </div>
@@ -323,17 +323,17 @@ export function LiveMatchingClient({
               transition={STATE_TRANSITION}
               className="mt-6 space-y-4 py-4 text-center"
             >
-              <CheckCircle2 className="mx-auto h-12 w-12 text-[#15803D]" />
-              <h1 className="font-heading text-xl font-bold text-[#1C1917]">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#047857]" />
+              <h1 className="font-heading text-xl font-bold text-[#0F172A]">
                 Penyedia Jasa Ditemukan!
               </h1>
-              <p className="text-sm text-[#57534E]">
+              <p className="text-sm text-[#475569]">
                 Mengarahkan Anda ke ruang In-App Chat bersama{" "}
                 <strong>{request.matched_provider?.business_name}</strong>...
               </p>
               <Link
                 href={`/chat/${request.id}`}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#15803D] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#166534]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#047857] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
               >
                 Buka Ruang Chat
               </Link>
@@ -356,16 +356,16 @@ export function LiveMatchingClient({
                 aria-hidden="true"
               />
               <div>
-                <h1 className="font-heading text-xl font-extrabold text-[#1C1917]">
+                <h1 className="font-heading text-xl font-extrabold text-[#0F172A]">
                   Sedang tidak ada penyedia jasa saat ini
                 </h1>
-                <p className="mx-auto mt-1.5 max-w-md text-sm text-[#57534E]">
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-[#475569]">
                   Semua penyedia jasa terdekat untuk kategori {request.category} sedang penuh, menolak, atau belum merespons dalam batas waktu pencarian.
                 </p>
               </div>
               <Link
                 href="/"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#C2410C]"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
               >
                 <RefreshCw className="h-4 w-4" />
                 Coba Cari Lagi
@@ -383,18 +383,18 @@ export function LiveMatchingClient({
               transition={STATE_TRANSITION}
               className="mt-6 space-y-4 py-4 text-center"
             >
-              <XCircle className="mx-auto h-12 w-12 text-[#78716C]" />
+              <XCircle className="mx-auto h-12 w-12 text-[#64748B]" />
               <div>
-                <h1 className="font-heading text-xl font-bold text-[#1C1917]">
+                <h1 className="font-heading text-xl font-bold text-[#0F172A]">
                   Pencarian Dibatalkan
                 </h1>
-                <p className="mt-1 text-sm text-[#57534E]">
+                <p className="mt-1 text-sm text-[#475569]">
                   Anda membatalkan permintaan pencarian penyedia jasa ini.
                 </p>
               </div>
               <Link
                 href="/"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#EA580C] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#C2410C]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#047857] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
               >
                 Buat Permintaan Baru
               </Link>
@@ -404,16 +404,16 @@ export function LiveMatchingClient({
       </section>
 
       {/* Request Summary Card */}
-      <section className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-wide text-[#78716C]">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
           Detail Permintaan Anda
         </h2>
         <div className="mt-2.5 space-y-1.5 text-sm">
-          <p className="flex items-center gap-1.5 text-[#1C1917]">
-            <MapPin className="h-4 w-4 text-[#EA580C]" />
+          <p className="flex items-center gap-1.5 text-[#0F172A]">
+            <MapPin className="h-4 w-4 text-[#047857]" />
             <span>{request.customer_district}</span>
           </p>
-          <p className="text-[#57534E]">{request.notes}</p>
+          <p className="text-[#475569]">{request.notes}</p>
         </div>
       </section>
     </div>

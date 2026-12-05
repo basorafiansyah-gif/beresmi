@@ -49,6 +49,21 @@ export interface ProviderProfile {
   updated_at: string;
 }
 
+export interface PublicProviderPreview {
+  id: string;
+  category: ServiceCategory;
+  business_name: string;
+  description: string;
+  price_estimate: string;
+  city: CityName;
+  district: string;
+  latitude: number;
+  longitude: number;
+  is_available: boolean;
+  rating_avg: number;
+  review_count: number;
+}
+
 export interface DispatchAttempt {
   id: string;
   request_id: string;

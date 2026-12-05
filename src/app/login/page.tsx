@@ -60,16 +60,16 @@ function LoginFormInner() {
   }
 
   const inputClass =
-    "min-h-[44px] w-full rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20";
+    "min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20";
 
   return (
     <div className="mx-auto max-w-md py-4">
-      <section className="rounded-2xl border border-[#E7E5E4] bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
         <div className="mb-5">
-          <h1 className="font-heading text-2xl font-bold text-[#1C1917]">
+          <h1 className="font-heading text-2xl font-bold text-[#0F172A]">
             Masuk ke Beresmi
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-[#475569]">
             Akses pemesanan jasa instan, ruang chat, atau dashboard mitra Beresmi.
           </p>
         </div>
@@ -87,7 +87,7 @@ function LoginFormInner() {
           <div>
             <label
               htmlFor="login-email"
-              className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
+              className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
             >
               Email
             </label>
@@ -106,7 +106,7 @@ function LoginFormInner() {
           <div>
             <label
               htmlFor="login-password"
-              className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
+              className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
             >
               Kata Sandi
             </label>
@@ -126,7 +126,7 @@ function LoginFormInner() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-60"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#065F46] disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -142,7 +142,7 @@ function LoginFormInner() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#57534E]">
+        <p className="mt-5 text-center text-sm text-[#475569]">
           Belum punya akun?{" "}
           <Link
             href={
@@ -150,7 +150,7 @@ function LoginFormInner() {
                 ? `/register?next=${encodeURIComponent(safeNext)}`
                 : "/register"
             }
-            className="font-semibold text-[#EA580C] hover:underline"
+            className="font-semibold text-[#047857] hover:underline"
           >
             Daftar sekarang
           </Link>
@@ -164,7 +164,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-md py-8 text-center text-sm text-[#57534E]">
+        <div className="mx-auto max-w-md py-8 text-center text-sm text-[#475569]">
           Memuat halaman masuk...
         </div>
       }

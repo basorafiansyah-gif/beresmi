@@ -66,12 +66,12 @@ export function ReportModal({
   return (
     <div
       data-lenis-prevent
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/60 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#DC2626]">
@@ -80,18 +80,18 @@ export function ReportModal({
             <div>
               <h2
                 id="report-modal-title"
-                className="font-heading text-base font-bold text-[#1C1917]"
+                className="font-heading text-base font-bold text-[#0F172A]"
               >
                 Laporkan Penyedia Jasa
               </h2>
-              <p className="text-xs text-[#78716C]">{providerName}</p>
+              <p className="text-xs text-[#64748B]">{providerName}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog laporan"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#78716C] hover:bg-[#FAF8F5] hover:text-[#1C1917]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -99,20 +99,20 @@ export function ReportModal({
 
         {!user ? (
           <div className="space-y-4">
-            <p className="text-sm text-[#57534E]">
+            <p className="text-sm text-[#475569]">
               Silakan masuk terlebih dahulu agar laporan Anda dapat ditindaklanjuti oleh Superadmin Beresmi.
             </p>
             <div className="flex gap-2">
               <Link
                 href="/login"
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#EA580C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#C2410C]"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#047857] px-4 py-2 text-sm font-semibold text-white hover:bg-[#065F46]"
               >
                 Masuk
               </Link>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E7E5E4] px-4 py-2 text-sm font-semibold text-[#57534E]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#475569]"
               >
                 Batal
               </button>
@@ -121,14 +121,14 @@ export function ReportModal({
         ) : submitted ? (
           <div className="space-y-4 py-2 text-center">
             <CheckCircle2
-              className="mx-auto h-10 w-10 text-[#15803D]"
+              className="mx-auto h-10 w-10 text-[#047857]"
               aria-hidden="true"
             />
             <div>
-              <h3 className="font-heading text-base font-bold text-[#1C1917]">
+              <h3 className="font-heading text-base font-bold text-[#0F172A]">
                 Laporan Diterima
               </h3>
-              <p className="mt-1 text-sm text-[#57534E]">
+              <p className="mt-1 text-sm text-[#475569]">
                 Terima kasih, laporan Anda akan segera diperiksa oleh Superadmin Beresmi.
               </p>
             </div>
@@ -139,7 +139,7 @@ export function ReportModal({
                 setNotes("");
                 onClose();
               }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#EA580C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#C2410C]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#047857] px-4 py-2 text-sm font-semibold text-white hover:bg-[#065F46]"
             >
               Selesai
             </button>
@@ -153,7 +153,7 @@ export function ReportModal({
             )}
 
             <fieldset className="space-y-2">
-              <legend className="mb-1.5 text-sm font-semibold text-[#1C1917]">
+              <legend className="mb-1.5 text-sm font-semibold text-[#0F172A]">
                 Alasan Pelaporan
               </legend>
               {REASON_OPTIONS.map((opt) => (
@@ -161,8 +161,8 @@ export function ReportModal({
                   key={opt}
                   className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors ${
                     reason === opt
-                      ? "border-[#F97316] bg-[#FFF7ED] font-semibold text-[#C2410C]"
-                      : "border-[#E7E5E4] text-[#1C1917] hover:bg-[#FAF8F5]"
+                      ? "border-[#047857] bg-[#ECFDF5] font-semibold text-[#047857]"
+                      : "border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]"
                   }`}
                 >
                   <input
@@ -171,7 +171,7 @@ export function ReportModal({
                     value={opt}
                     checked={reason === opt}
                     onChange={() => setReason(opt)}
-                    className="h-4 w-4 accent-[#EA580C]"
+                    className="h-4 w-4 accent-[#047857]"
                   />
                   <span>{REPORT_REASON_LABELS[opt]}</span>
                 </label>
@@ -181,7 +181,7 @@ export function ReportModal({
             <div>
               <label
                 htmlFor="report-notes"
-                className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
+                className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
               >
                 Catatan Tambahan (Opsional)
               </label>
@@ -192,7 +192,7 @@ export function ReportModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Jelaskan kendala yang Anda alami..."
-                className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20"
+                className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
               />
             </div>
 
@@ -200,7 +200,7 @@ export function ReportModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#E7E5E4] bg-white px-4 py-2 text-sm font-semibold text-[#57534E] hover:bg-[#FAF8F5]"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#475569] hover:bg-[#F8FAFC]"
               >
                 Batal
               </button>

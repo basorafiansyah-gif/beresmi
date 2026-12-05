@@ -7,6 +7,7 @@ import type {
   DispatchAttemptStatus,
   ProviderProfile,
   ProviderStatus,
+  PublicProviderPreview,
   ReviewItem,
   ServiceRequestItem,
   ServiceRequestStatus,
@@ -505,4 +506,55 @@ export async function listProviderReviews(
     comment: String(r.comment),
     created_at: String(r.created_at),
   }));
+}
+
+export async function listPublicActiveProviders(): Promise<
+  PublicProviderPreview[]
+> {
+  const db = await getDb();
+  const rows = await db.queryAll<{
+    id: string;
+    category: ServiceCategory;
+    business_name: string;
+    description: string;
+    price_estimate: string;
+    city: CityName;
+    district: string;
+    latitude: number;
+    longitude: number;
+    is_available: number;
+    rating_avg: number;
+    review_count: number;
+  }>(
+    `SELECT
+      id, category, business_name, description, price_estimate,
+      city, district, latitude, longitude, is_available,
+      rating_avg, review_count
+     FROM provider_profiles
+     WHERE status = 'active'
+     ORDER BY is_available DESC, rating_avg DESC, review_count DESC`
+  );
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    category: row.category,
+    business_name: String(row.business_name),
+    description: String(row.description),
+    price_estimate: String(row.price_estimate),
+    city: row.city,
+    district: String(row.district),
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    is_available: Boolean(row.is_available),
+    rating_avg: Number(row.rating_avg),
+    review_count: Number(row.review_count),
+  }));
+}
+
+export async function getCompletedRequestCount(): Promise<number> {
+  const db = await getDb();
+  const row = await db.queryOne<{ cnt: number | string | null }>(
+    "SELECT COUNT(*) AS cnt FROM service_requests WHERE status = 'completed'"
+  );
+  return Number(row?.cnt ?? 0);
 }

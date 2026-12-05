@@ -7,9 +7,11 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ClipboardList,
   Compass,
+  Grid2x2,
   LayoutDashboard,
   LogIn,
   LogOut,
+  Plus,
   ShieldCheck,
   UserPlus,
   WifiOff,
@@ -41,33 +43,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navLinkClass = (active: boolean) =>
     `relative inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
       active
-        ? "text-[#C2410C]"
-        : "text-[#57534E] hover:bg-[#FFF7ED] hover:text-[#1C1917]"
+        ? "text-[#047857]"
+        : "text-[#475569] hover:bg-[#F0FDF4] hover:text-[#047857]"
     }`;
 
   const mobileTabClass = (active: boolean) =>
-    `relative flex min-h-[58px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold transition-colors ${
-      active ? "text-[#EA580C]" : "text-[#78716C]"
+    `relative flex min-h-[56px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
+      active ? "text-[#047857]" : "text-[#64748B]"
     }`;
 
   return (
     <MotionConfig reducedMotion="user">
       <SmoothScrollProvider>
-        <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#1C1917]">
-          <header className="sticky top-0 z-40 border-b border-[#E7E5E4] bg-white/95 backdrop-blur-md">
+        <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
+          <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
               <Link
                 href="/"
-                className="flex min-h-[44px] items-center gap-2.5 rounded-xl pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]"
+                className="flex min-h-[44px] items-center gap-2.5 rounded-xl pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EA580C] text-white shadow-sm shadow-[#EA580C]/20">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#047857] to-[#065F46] text-white shadow-sm shadow-[#047857]/25">
                   <Wrench className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="flex flex-col leading-tight">
-                  <span className="font-heading text-lg font-bold tracking-tight text-[#1C1917]">
+                  <span className="font-heading text-lg font-bold tracking-tight text-[#0F172A]">
                     Beresmi
                   </span>
-                  <span className="text-[11px] font-medium text-[#78716C]">
+                  <span className="text-[11px] font-medium text-[#64748B]">
                     Makassar • Maros • Gowa
                   </span>
                 </span>
@@ -84,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       layoutId="desktop-nav-pill"
                       transition={SPRING_TACTILE}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-xl border border-[#FED7AA] bg-[#FFF7ED]"
+                      className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
                     />
                   )}
                   <Compass className="relative z-10 h-4 w-4" aria-hidden="true" />
@@ -101,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         layoutId="desktop-nav-pill"
                         transition={SPRING_TACTILE}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-xl border border-[#FED7AA] bg-[#FFF7ED]"
+                        className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
                       />
                     )}
                     <ClipboardList
@@ -123,7 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           layoutId="desktop-nav-pill"
                           transition={SPRING_TACTILE}
                           aria-hidden="true"
-                          className="absolute inset-0 rounded-xl border border-[#FED7AA] bg-[#FFF7ED]"
+                          className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
                         />
                       )}
                       <LayoutDashboard
@@ -145,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           layoutId="desktop-nav-pill"
                           transition={SPRING_TACTILE}
                           aria-hidden="true"
-                          className="absolute inset-0 rounded-xl border border-[#FED7AA] bg-[#FFF7ED]"
+                          className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
                         />
                       )}
                       <ClipboardList
@@ -164,7 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         layoutId="desktop-nav-pill"
                         transition={SPRING_TACTILE}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-xl border border-[#FED7AA] bg-[#FFF7ED]"
+                        className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
                       />
                     )}
                     <ShieldCheck
@@ -176,13 +178,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
 
                 <div
-                  className="mx-1 h-6 w-px bg-[#E7E5E4]"
+                  className="mx-1 h-6 w-px bg-[#E2E8F0]"
                   aria-hidden="true"
                 />
 
                 {user ? (
                   <div className="flex items-center gap-2">
-                    <div className="rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#57534E]">
+                    <div className="rounded-full border border-[#D1FAE5] bg-[#F0FDF4] px-3 py-1.5 text-xs font-semibold text-[#047857]">
                       {user.full_name}
                     </div>
                     <motion.button
@@ -190,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       type="button"
                       onClick={logout}
                       disabled={loggingOut}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2 text-sm font-semibold text-[#57534E] transition-colors hover:bg-[#FEE2E2] hover:text-[#DC2626] disabled:opacity-50"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#475569] transition-colors hover:bg-[#FEE2E2] hover:text-[#DC2626] disabled:opacity-50"
                     >
                       <LogOut className="h-4 w-4" aria-hidden="true" />
                       Keluar
@@ -200,14 +202,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="flex items-center gap-2">
                     <Link
                       href="/login"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-4 py-2 text-sm font-semibold text-[#1C1917] transition-colors hover:bg-[#FAF8F5]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
                     >
                       <LogIn className="h-4 w-4" aria-hidden="true" />
                       Masuk
                     </Link>
                     <Link
                       href="/register"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#C2410C]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#047857] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#047857]/20 transition-colors hover:bg-[#065F46]"
                     >
                       <UserPlus className="h-4 w-4" aria-hidden="true" />
                       Daftar
@@ -217,15 +219,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </nav>
 
               {/* Mobile Top User Quick Status */}
-              <div className="flex items-center gap-2 md:hidden">
+              <div className="flex items-center gap-1.5 md:hidden">
                 {user ? (
-                  <span className="max-w-[150px] truncate rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1 text-xs font-semibold text-[#C2410C]">
-                    {user.full_name}
-                  </span>
+                  <>
+                    <span className="max-w-[130px] truncate rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+                      {user.full_name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={logout}
+                      disabled={loggingOut}
+                      aria-label="Keluar"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#475569] transition-colors hover:bg-[#FEE2E2] hover:text-[#DC2626] disabled:opacity-50"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </>
                 ) : (
                   <Link
                     href="/login"
-                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C]"
+                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#047857] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#065F46]"
                   >
                     Masuk
                   </Link>
@@ -242,7 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={STATE_TRANSITION}
-                  className="border-t border-[#FDE68A] bg-[#FEF3C7] px-4 py-2 text-xs font-medium text-[#D97706]"
+                  className="border-t border-[#FDE68A] bg-[#FEF3C7] px-4 py-2 text-xs font-medium text-[#B45309]"
                 >
                   <div className="mx-auto flex max-w-6xl items-center gap-2">
                     <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -255,13 +268,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </AnimatePresence>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 sm:px-6 md:py-7 md:pb-12">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 sm:px-6 md:py-7 md:pb-12">
             {children}
           </main>
 
-          {/* Mobile Bottom Navigation (< 768px) */}
+          {/* Modern Mobile Bottom Navigation with Elevated Center Action Button (< 768px) */}
           <nav
-            className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#E7E5E4] bg-white/95 backdrop-blur-md md:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 flex items-end border-t border-[#E2E8F0] bg-white/95 px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
             aria-label="Navigasi bawah mobile"
           >
             <Link href="/" className={mobileTabClass(isHomeActive)}>
@@ -270,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   layoutId="mobile-tab-indicator"
                   transition={SPRING_TACTILE}
                   aria-hidden="true"
-                  className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
+                  className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#047857]"
                 />
               )}
               <Compass className="h-5 w-5" aria-hidden="true" />
@@ -280,6 +293,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!user && (
               <>
                 <Link
+                  href="/#kategori-jasa"
+                  className={mobileTabClass(false)}
+                >
+                  <Grid2x2 className="h-5 w-5" aria-hidden="true" />
+                  <span>Kategori</span>
+                </Link>
+
+                <Link
+                  href="/#dispatch-form"
+                  aria-label="Pesan Jasa Sekarang"
+                  className="relative -mt-4 flex min-h-[60px] min-w-[64px] flex-col items-center justify-end gap-1 px-2 pb-1.5 text-[11px] font-bold text-[#047857]"
+                >
+                  <motion.span
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_TACTILE}
+                    className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#047857] to-[#065F46] text-white shadow-lg shadow-[#047857]/30 ring-4 ring-[#F8FAFC]"
+                  >
+                    <Plus className="h-6 w-6" aria-hidden="true" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#EA580C]"
+                    />
+                  </motion.span>
+                  <span>Pesan</span>
+                </Link>
+
+                <Link
                   href="/login"
                   className={mobileTabClass(isLoginActive)}
                 >
@@ -288,12 +328,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       layoutId="mobile-tab-indicator"
                       transition={SPRING_TACTILE}
                       aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
+                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#047857]"
                     />
                   )}
                   <LogIn className="h-5 w-5" aria-hidden="true" />
                   <span>Masuk</span>
                 </Link>
+
                 <Link
                   href="/register"
                   className={mobileTabClass(isRegisterActive)}
@@ -303,7 +344,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       layoutId="mobile-tab-indicator"
                       transition={SPRING_TACTILE}
                       aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
+                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#047857]"
                     />
                   )}
                   <UserPlus className="h-5 w-5" aria-hidden="true" />
@@ -315,6 +356,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {user?.role === "customer" && (
               <>
                 <Link
+                  href="/#dispatch-form"
+                  aria-label="Buat Permintaan Jasa"
+                  className="relative -mt-4 flex min-h-[60px] min-w-[76px] flex-col items-center justify-end gap-1 px-2 pb-1.5 text-[11px] font-bold text-[#047857]"
+                >
+                  <motion.span
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_TACTILE}
+                    className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#047857] to-[#065F46] text-white shadow-lg shadow-[#047857]/30 ring-4 ring-[#F8FAFC]"
+                  >
+                    <Plus className="h-6 w-6" aria-hidden="true" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#EA580C]"
+                    />
+                  </motion.span>
+                  <span>Pesan Jasa</span>
+                </Link>
+
+                <Link
                   href="/history"
                   className={mobileTabClass(isHistoryActive)}
                 >
@@ -323,21 +383,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       layoutId="mobile-tab-indicator"
                       transition={SPRING_TACTILE}
                       aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
+                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#047857]"
                     />
                   )}
                   <ClipboardList className="h-5 w-5" aria-hidden="true" />
                   <span>Riwayat</span>
                 </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  disabled={loggingOut}
-                  className={mobileTabClass(false)}
-                >
-                  <LogOut className="h-5 w-5" aria-hidden="true" />
-                  <span>Keluar</span>
-                </button>
               </>
             )}
 
@@ -345,19 +396,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <>
                 <Link
                   href={providerPath}
-                  className={mobileTabClass(isProviderActive)}
+                  aria-label={
+                    user.has_provider_profile
+                      ? "Dashboard Mitra"
+                      : "Lengkapi Profil Mitra"
+                  }
+                  className="relative -mt-4 flex min-h-[60px] min-w-[76px] flex-col items-center justify-end gap-1 px-2 pb-1.5 text-[11px] font-bold text-[#047857]"
                 >
-                  {isProviderActive && (
-                    <motion.span
-                      layoutId="mobile-tab-indicator"
-                      transition={SPRING_TACTILE}
-                      aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
-                    />
-                  )}
-                  <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+                  <motion.span
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_TACTILE}
+                    className={`relative flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-[#F8FAFC] ${
+                      isProviderActive
+                        ? "bg-[#EA580C] shadow-[#EA580C]/30"
+                        : "bg-gradient-to-br from-[#047857] to-[#065F46] shadow-[#047857]/30"
+                    }`}
+                  >
+                    <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+                  </motion.span>
                   <span>Dashboard</span>
                 </Link>
+
                 <Link
                   href="/history"
                   className={mobileTabClass(isHistoryActive)}
@@ -367,21 +426,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       layoutId="mobile-tab-indicator"
                       transition={SPRING_TACTILE}
                       aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
+                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#047857]"
                     />
                   )}
                   <ClipboardList className="h-5 w-5" aria-hidden="true" />
                   <span>Riwayat</span>
                 </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  disabled={loggingOut}
-                  className={mobileTabClass(false)}
-                >
-                  <LogOut className="h-5 w-5" aria-hidden="true" />
-                  <span>Keluar</span>
-                </button>
               </>
             )}
 
@@ -389,19 +439,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <>
                 <Link
                   href="/admin"
-                  className={mobileTabClass(isAdminActive)}
+                  aria-label="Panel Admin"
+                  className="relative -mt-4 flex min-h-[60px] min-w-[76px] flex-col items-center justify-end gap-1 px-2 pb-1.5 text-[11px] font-bold text-[#047857]"
                 >
-                  {isAdminActive && (
-                    <motion.span
-                      layoutId="mobile-tab-indicator"
-                      transition={SPRING_TACTILE}
-                      aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#F97316]"
-                    />
-                  )}
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  <motion.span
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_TACTILE}
+                    className={`relative flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-[#F8FAFC] ${
+                      isAdminActive
+                        ? "bg-[#EA580C] shadow-[#EA580C]/30"
+                        : "bg-gradient-to-br from-[#047857] to-[#065F46] shadow-[#047857]/30"
+                    }`}
+                  >
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  </motion.span>
                   <span>Admin</span>
                 </Link>
+
                 <button
                   type="button"
                   onClick={logout}
