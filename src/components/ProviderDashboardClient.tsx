@@ -202,17 +202,17 @@ export function ProviderDashboardClient({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-[#0F172A]">
+          <h1 className="font-heading text-2xl font-bold text-[#1C1917]">
             Dashboard Mitra Beresmi
           </h1>
-          <p className="mt-0.5 text-sm text-[#475569]">
+          <p className="mt-0.5 text-sm text-[#57534E]">
             Pantau tawaran order real-time, atur status Online/Offline, dan perbarui lokasi layanan Anda.
           </p>
         </div>
 
         <Link
           href="/history"
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E7E5E4] bg-white px-4 py-2 text-sm font-semibold text-[#1C1917] transition-colors hover:bg-[#FFF7ED]"
         >
           Riwayat Order
         </Link>
@@ -221,7 +221,7 @@ export function ProviderDashboardClient({
       {provider.status === "suspended" && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-[14px] border border-[#FECACA] bg-[#FEE2E2] p-4 text-[#B91C1C]"
+          className="flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEE2E2] p-4 text-[#DC2626]"
         >
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
@@ -237,11 +237,11 @@ export function ProviderDashboardClient({
 
       {/* Active Job Banner */}
       {activeRequestId && (
-        <section className="flex flex-col justify-between gap-3 rounded-[14px] border border-[#16A34A]/40 bg-[#DCFCE7] p-4 sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-3 rounded-2xl border border-[#15803D]/30 bg-[#DCFCE7] p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3 text-[#15803D]">
             <MessageSquare className="h-6 w-6 shrink-0" />
             <div>
-              <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+              <h2 className="font-heading text-sm font-bold text-[#1C1917]">
                 Anda sedang menangani pesanan aktif
               </h2>
               <p className="text-xs text-[#15803D]">
@@ -251,7 +251,7 @@ export function ProviderDashboardClient({
           </div>
           <Link
             href={`/chat/${activeRequestId}`}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#16A34A] px-4 py-2 text-sm font-bold text-white hover:bg-[#15803D]"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#166534]"
           >
             Buka Ruang Chat
           </Link>
@@ -280,7 +280,7 @@ export function ProviderDashboardClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={STATE_TRANSITION}
-            className="flex items-center gap-2 rounded-[10px] border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]"
+            className="flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {feedbackMsg}
@@ -296,7 +296,7 @@ export function ProviderDashboardClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={STATE_TRANSITION}
-            className="rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C]"
+            className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#DC2626]"
           >
             {errorMsg}
           </motion.div>
@@ -305,26 +305,32 @@ export function ProviderDashboardClient({
 
       {/* Big Online/Offline Toggle & Metrics */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="flex flex-col justify-between rounded-[14px] border border-[#E2E8F0] bg-white p-5">
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={STATE_TRANSITION}
+          className="flex flex-col justify-between rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm"
+        >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
+              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#78716C]">
                 {provider.is_available && (
                   <span className="relative flex h-2.5 w-2.5">
                     <motion.span
                       aria-hidden="true"
                       animate={{ scale: [1, 2.6], opacity: [0.6, 0] }}
                       transition={{ duration: 1.5, repeat: Infinity, ease: "easeOut" }}
-                      className="absolute inline-flex h-full w-full rounded-full bg-[#16A34A]"
+                      className="absolute inline-flex h-full w-full rounded-full bg-[#15803D]"
                     />
-                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#16A34A]" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#15803D]" />
                   </span>
                 )}
                 Status Dispatch
               </span>
               <AvailabilityBadge isAvailable={provider.is_available} />
             </div>
-            <p className="mt-2 text-sm text-[#475569]">
+            <p className="mt-2 text-sm text-[#57534E]">
               {provider.is_available
                 ? "Tawaran order masuk muncul otomatis di halaman ini dalam 60 detik."
                 : "Anda tidak akan menerima lemparan tawaran saat status Offline."}
@@ -337,10 +343,10 @@ export function ProviderDashboardClient({
             transition={SPRING_TACTILE}
             onClick={toggleAvailability}
             disabled={toggling}
-            className={`mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[10px] px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
+            className={`mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
               provider.is_available
-                ? "bg-[#475569] hover:bg-[#334155]"
-                : "bg-[#16A34A] hover:bg-[#15803D]"
+                ? "bg-[#57534E] hover:bg-[#44403C]"
+                : "bg-[#15803D] hover:bg-[#166534]"
             }`}
           >
             {toggling ? (
@@ -357,50 +363,68 @@ export function ProviderDashboardClient({
               </>
             )}
           </motion.button>
-        </section>
+        </motion.section>
 
-        <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
-            <ClipboardCheck className="h-4 w-4 text-[#0F766E]" />
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ ...STATE_TRANSITION, delay: 0.04 }}
+          className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm"
+        >
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#78716C]">
+            <ClipboardCheck className="h-4 w-4 text-[#EA580C]" />
             Order Selesai
           </div>
-          <p className="mt-3 font-heading text-3xl font-extrabold text-[#0F172A] tabular-nums">
+          <p className="mt-3 font-heading text-3xl font-extrabold text-[#1C1917] tabular-nums">
             {initialStats.completed_count}
           </p>
-          <p className="mt-1 text-xs text-[#475569]">
+          <p className="mt-1 text-xs text-[#57534E]">
             Kategori aktif: <strong>{provider.category}</strong>
           </p>
-          <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-xs">
-            <span className="text-[#64748B]">Status Moderasi</span>
+          <div className="mt-4 flex items-center justify-between border-t border-[#E7E5E4] pt-3 text-xs">
+            <span className="text-[#78716C]">Status Moderasi</span>
             <AccountStatusBadge status={provider.status} />
           </div>
-        </section>
+        </motion.section>
 
-        <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ ...STATE_TRANSITION, delay: 0.08 }}
+          className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm"
+        >
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#78716C]">
             <Star className="h-4 w-4 text-[#F59E0B]" />
             Rating & Ulasan Pelanggan
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-heading text-3xl font-extrabold text-[#0F172A] tabular-nums">
+            <span className="font-heading text-3xl font-extrabold text-[#1C1917] tabular-nums">
               {provider.review_count > 0 ? provider.rating_avg.toFixed(1) : "—"}
             </span>
-            <span className="text-sm font-medium text-[#64748B] tabular-nums">
+            <span className="text-sm font-medium text-[#78716C] tabular-nums">
               / 5.0 ({provider.review_count} ulasan)
             </span>
           </div>
-          <p className="mt-1 text-xs text-[#475569]">
+          <p className="mt-1 text-xs text-[#57534E]">
             Rating tinggi menjadi tie-breaker prioritas saat jarak sama dekat.
           </p>
-        </section>
+        </motion.section>
       </div>
 
       {/* Edit Profile Form */}
-      <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5 sm:p-6">
-        <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: "some" }}
+        transition={STATE_TRANSITION}
+        className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm sm:p-6"
+      >
+        <h2 className="font-heading text-lg font-bold text-[#1C1917]">
           Edit Profil & Lokasi Peta
         </h2>
-        <p className="mt-1 mb-5 text-sm text-[#475569]">
+        <p className="mt-1 mb-5 text-sm text-[#57534E]">
           Perbarui informasi tarif, deskripsi layanan, atau geser pin lokasi OpenStreetMap Anda.
         </p>
 
@@ -413,28 +437,34 @@ export function ProviderDashboardClient({
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         />
-      </section>
+      </motion.section>
 
       {/* Reviews Overview */}
-      <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5 sm:p-6">
-        <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: "some" }}
+        transition={STATE_TRANSITION}
+        className="rounded-2xl border border-[#E7E5E4] bg-white p-5 shadow-sm sm:p-6"
+      >
+        <h2 className="font-heading text-lg font-bold text-[#1C1917]">
           Ulasan Pelanggan ({initialReviews.length})
         </h2>
         {initialReviews.length === 0 ? (
-          <p className="mt-2 text-sm text-[#64748B]">
+          <p className="mt-2 text-sm text-[#78716C]">
             Belum ada ulasan pelanggan untuk profil Anda.
           </p>
         ) : (
-          <div className="mt-4 divide-y divide-[#E2E8F0]">
+          <div className="mt-4 divide-y divide-[#E7E5E4]">
             {initialReviews.map((rev) => (
               <div key={rev.id} className="py-3.5 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[#0F172A]">
+                  <span className="text-sm font-semibold text-[#1C1917]">
                     {rev.customer_name}
                   </span>
                   <div className="flex items-center gap-3">
                     <StarDisplay rating={rev.rating} />
-                    <span className="text-xs text-[#64748B] tabular-nums">
+                    <span className="text-xs text-[#78716C] tabular-nums">
                       {new Date(rev.created_at).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",
@@ -443,12 +473,12 @@ export function ProviderDashboardClient({
                     </span>
                   </div>
                 </div>
-                <p className="mt-1.5 text-sm text-[#475569]">{rev.comment}</p>
+                <p className="mt-1.5 text-sm text-[#57534E]">{rev.comment}</p>
               </div>
             ))}
           </div>
         )}
-      </section>
+      </motion.section>
     </div>
   );
 }

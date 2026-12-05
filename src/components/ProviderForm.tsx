@@ -148,14 +148,14 @@ export function ProviderForm({
   }
 
   const inputClass =
-    "min-h-[44px] w-full rounded-[10px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20";
+    "min-h-[44px] w-full rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]"
+          className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#DC2626]"
         >
           {errorMsg}
         </div>
@@ -165,7 +165,7 @@ export function ProviderForm({
         <div className="sm:col-span-2">
           <label
             htmlFor="business_name"
-            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+            className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
           >
             Nama Usaha / Pribadi
           </label>
@@ -185,7 +185,7 @@ export function ProviderForm({
         <div>
           <label
             htmlFor="category"
-            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+            className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
           >
             Kategori Jasa (Wajib 1 dari 6 Kategori Baku)
           </label>
@@ -207,7 +207,7 @@ export function ProviderForm({
         <div>
           <label
             htmlFor="price_estimate"
-            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+            className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
           >
             Estimasi Tarif
           </label>
@@ -226,7 +226,7 @@ export function ProviderForm({
         <div className="sm:col-span-2">
           <label
             htmlFor="description"
-            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+            className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
           >
             Deskripsi Layanan & Keahlian
           </label>
@@ -239,14 +239,14 @@ export function ProviderForm({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Jelaskan layanan yang Anda tangani, cakupan pengerjaan, dan jam operasional."
-            className="w-full rounded-[10px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+            className="w-full rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20"
           />
         </div>
 
         <div>
           <label
             htmlFor="city"
-            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+            className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
           >
             Kota / Kabupaten
           </label>
@@ -268,7 +268,7 @@ export function ProviderForm({
         <div>
           <label
             htmlFor="district"
-            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+            className="mb-1.5 block text-sm font-semibold text-[#1C1917]"
           >
             Kecamatan
           </label>
@@ -288,13 +288,13 @@ export function ProviderForm({
         </div>
       </div>
 
-      <div className="rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+      <div className="rounded-2xl border border-[#E7E5E4] bg-[#FAF8F5] p-4">
         <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h3 className="font-heading text-sm font-bold text-[#0F172A]">
+            <h3 className="font-heading text-sm font-bold text-[#1C1917]">
               Titik Lokasi Peta (OpenStreetMap)
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#57534E]">
               Geser pin atau klik pada peta untuk menentukan titik lokasi usaha yang akurat.
             </p>
           </div>
@@ -302,16 +302,16 @@ export function ProviderForm({
             <button
               type="button"
               onClick={centerMapToDistrict}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#FFF7ED]"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#0F766E]" />
+              <MapPin className="h-3.5 w-3.5 text-[#EA580C]" />
               Pusat Kec. {district}
             </button>
             <button
               type="button"
               onClick={useCurrentGps}
               disabled={locatingGps}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[#0F766E]/30 bg-[#F0FDFA] px-3 py-2 text-xs font-semibold text-[#0F766E] hover:bg-[#CCFBF1] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-3 py-2 text-xs font-semibold text-[#C2410C] transition-colors hover:bg-[#FFEDD5] disabled:opacity-60"
             >
               {locatingGps ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -334,14 +334,14 @@ export function ProviderForm({
           }}
         />
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] tabular-nums">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E] tabular-nums">
           <span>
             Koordinat terpilih:{" "}
-            <strong className="text-[#0F172A]">
+            <strong className="text-[#1C1917]">
               {latitude.toFixed(6)}, {longitude.toFixed(6)}
             </strong>
           </span>
-          <span className="text-[#64748B]">
+          <span className="text-[#78716C]">
             Peta oleh OpenStreetMap & Leaflet
           </span>
         </div>
@@ -350,7 +350,7 @@ export function ProviderForm({
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#0F766E] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 disabled:opacity-60"
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#C2410C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {submitting ? (
           <>

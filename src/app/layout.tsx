@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F766E",
+  themeColor: "#F97316",
   width: "device-width",
   initialScale: 1,
 };
@@ -55,7 +55,7 @@ export default async function RootLayout({
       lang="id"
       className={`${plusJakarta.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#F8FAFC] text-[#0F172A]">
+      <body className="min-h-full bg-[#FAF8F5] text-[#1C1917]">
         <PwaProvider>
           <AuthProvider initialUser={initialUser}>
             <AppShell>{children}</AppShell>

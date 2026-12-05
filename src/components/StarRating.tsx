@@ -23,21 +23,21 @@ export function StarDisplay({
         className={`${iconClass} ${
           hasReviews
             ? "fill-[#F59E0B] text-[#F59E0B]"
-            : "fill-transparent text-[#CBD5E1]"
+            : "fill-transparent text-[#D6D3D1]"
         }`}
         aria-hidden="true"
       />
       {hasReviews ? (
         <>
-          <span className="font-semibold text-[#0F172A]">
+          <span className="font-semibold text-[#1C1917]">
             {rating.toFixed(1)}
           </span>
           {typeof count === "number" ? (
-            <span className="text-[#64748B]">({count})</span>
+            <span className="text-[#78716C]">({count})</span>
           ) : null}
         </>
       ) : (
-        <span className="text-xs font-medium text-[#64748B]">Baru</span>
+        <span className="text-xs font-medium text-[#78716C]">Baru</span>
       )}
     </span>
   );
@@ -69,13 +69,13 @@ export function StarPicker({
             aria-label={`${star} bintang`}
             aria-checked={value === star}
             role="radio"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border border-transparent transition-colors hover:bg-[#F0FDFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] disabled:opacity-50"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-transparent transition-colors hover:bg-[#FFF7ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] disabled:opacity-50"
           >
             <Star
               className={`h-7 w-7 transition-colors ${
                 active
                   ? "fill-[#F59E0B] text-[#F59E0B]"
-                  : "fill-transparent text-[#CBD5E1]"
+                  : "fill-transparent text-[#D6D3D1]"
               }`}
             />
           </motion.button>

@@ -18,16 +18,16 @@ export default async function AdminPage() {
 
   if (user.role !== "superadmin") {
     return (
-      <div className="mx-auto max-w-lg rounded-[14px] border border-[#FECACA] bg-white p-8 text-center">
-        <h1 className="font-heading text-xl font-bold text-[#0F172A]">
+      <div className="mx-auto max-w-lg rounded-2xl border border-[#FECACA] bg-white p-8 text-center shadow-sm">
+        <h1 className="font-heading text-xl font-bold text-[#1C1917]">
           Akses Ditolak
         </h1>
-        <p className="mt-2 text-sm text-[#475569]">
-          Panel moderasi ini hanya dapat diakses oleh akun Superadmin Beresin.
+        <p className="mt-2 text-sm text-[#57534E]">
+          Panel moderasi ini hanya dapat diakses oleh akun Superadmin Beresmi.
         </p>
         <Link
           href="/"
-          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#0F766E] px-5 py-2 text-sm font-semibold text-white"
+          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#EA580C] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#C2410C]"
         >
           Kembali ke Beranda
         </Link>

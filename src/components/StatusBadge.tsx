@@ -5,15 +5,15 @@ export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
   if (isAvailable) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#15803D]">
-        <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-[#15803D]" aria-hidden="true" />
         Online
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-xs font-semibold text-[#475569]">
-      <span className="h-2 w-2 rounded-full bg-[#64748B]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F4] px-2.5 py-1 text-xs font-semibold text-[#57534E]">
+      <span className="h-2 w-2 rounded-full bg-[#78716C]" aria-hidden="true" />
       Offline
     </span>
   );
@@ -32,7 +32,7 @@ export function AccountStatusBadge({
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]">
+    <span className="inline-flex items-center rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#DC2626]">
       Ditangguhkan
     </span>
   );
@@ -46,7 +46,7 @@ export function RequestStatusBadge({
   const styles: Record<ServiceRequestStatus, { label: string; cls: string }> = {
     searching: {
       label: "Mencari Mitra",
-      cls: "bg-[#FEF3C7] text-[#B45309]",
+      cls: "bg-[#FFEDD5] text-[#C2410C]",
     },
     accepted: {
       label: "Diterima • Chat Aktif",
@@ -54,15 +54,15 @@ export function RequestStatusBadge({
     },
     completed: {
       label: "Selesai",
-      cls: "bg-[#F0FDFA] text-[#0F766E]",
+      cls: "bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]",
     },
     no_provider_available: {
       label: "Tidak Ada Mitra",
-      cls: "bg-[#FEE2E2] text-[#B91C1C]",
+      cls: "bg-[#FEE2E2] text-[#DC2626]",
     },
     cancelled: {
       label: "Dibatalkan",
-      cls: "bg-[#F1F5F9] text-[#475569]",
+      cls: "bg-[#F5F5F4] text-[#57534E]",
     },
   };
 
