@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -299,19 +301,29 @@ export function CustomerHomeClient({
             {CATEGORY_LIST.map((cat) => {
               const active = selectedCategory === cat.name;
               return (
-                <button
+                <motion.button
                   key={cat.slug}
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  whileTap={{ scale: 0.985 }}
+                  transition={SPRING_TACTILE}
                   onClick={() => setSelectedCategory(cat.name)}
-                  className={`flex min-h-[72px] items-start gap-3 rounded-[12px] border p-3.5 text-left transition-colors ${
+                  className={`relative flex min-h-[72px] items-start gap-3 overflow-hidden rounded-[12px] border p-3.5 text-left transition-colors ${
                     active
                       ? "border-[#0F766E] bg-[#F0FDFA] ring-1 ring-[#0F766E]"
                       : "border-[#E2E8F0] bg-white hover:border-[#0F766E]/40 hover:bg-[#F8FAFC]"
                   }`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-white border border-[#E2E8F0]">
+                  {active && (
+                    <motion.span
+                      layoutId="home-category-active"
+                      transition={SPRING_TACTILE}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#F0FDFA]/60"
+                    />
+                  )}
+                  <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E2E8F0] bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={cat.icon_url}
@@ -320,7 +332,7 @@ export function CustomerHomeClient({
                       aria-hidden="true"
                     />
                   </span>
-                  <span className="min-w-0">
+                  <span className="relative z-10 min-w-0">
                     <span className="block text-sm font-bold text-[#0F172A]">
                       {cat.name}
                     </span>
@@ -328,7 +340,7 @@ export function CustomerHomeClient({
                       {cat.shortDesc}
                     </span>
                   </span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -404,14 +416,20 @@ export function CustomerHomeClient({
             </span>
           </div>
 
-          {gpsStatus === "out_of_region" && (
-            <p
-              data-testid="out-of-region-notice"
-              className="mt-2 rounded-[10px] border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-xs font-medium text-[#B45309]"
-            >
-              GPS terdeteksi di luar wilayah operasional Makassar, Maros, & Gowa. Lokasi otomatis dialihkan ke titik acuan kecamatan.
-            </p>
-          )}
+          <AnimatePresence initial={false}>
+            {gpsStatus === "out_of_region" && (
+              <motion.p
+                data-testid="out-of-region-notice"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={STATE_TRANSITION}
+                className="mt-2 rounded-[10px] border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-xs font-medium text-[#B45309]"
+              >
+                GPS terdeteksi di luar wilayah operasional Makassar, Maros, & Gowa. Lokasi otomatis dialihkan ke titik acuan kecamatan.
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
@@ -484,32 +502,40 @@ export function CustomerHomeClient({
           />
         </div>
 
-        {errorMsg && (
-          <div
-            role="alert"
-            className="flex flex-col justify-between gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C] sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2">
-              {isOnline ? (
-                <AlertCircle className="h-4 w-4 shrink-0" />
-              ) : (
-                <WifiOff className="h-4 w-4 shrink-0" />
+        <AnimatePresence initial={false}>
+          {errorMsg && (
+            <motion.div
+              role="alert"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={STATE_TRANSITION}
+              className="flex flex-col justify-between gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C] sm:flex-row sm:items-center"
+            >
+              <div className="flex items-center gap-2">
+                {isOnline ? (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                ) : (
+                  <WifiOff className="h-4 w-4 shrink-0" />
+                )}
+                <span>{errorMsg}</span>
+              </div>
+              {conflictRequestId && (
+                <Link
+                  href={`/request/${conflictRequestId}/matching`}
+                  className="shrink-0 font-bold underline"
+                >
+                  Lihat Pesanan Aktif →
+                </Link>
               )}
-              <span>{errorMsg}</span>
-            </div>
-            {conflictRequestId && (
-              <Link
-                href={`/request/${conflictRequestId}/matching`}
-                className="shrink-0 font-bold underline"
-              >
-                Lihat Pesanan Aktif →
-              </Link>
-            )}
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <button
+        <motion.button
           type="submit"
+          whileTap={{ scale: 0.985 }}
+          transition={SPRING_TACTILE}
           disabled={submitting || !isOnline}
           className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#0F766E] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#115E59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 disabled:opacity-60"
         >
@@ -529,7 +555,7 @@ export function CustomerHomeClient({
               Cari Penyedia Jasa
             </>
           )}
-        </button>
+        </motion.button>
       </form>
     </div>
   );

@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertCircle,
   CheckCircle2,
@@ -125,9 +127,17 @@ export function LiveMatchingClient({
           <RequestStatusBadge status={request.status} />
         </div>
 
-        {/* Searching State */}
-        {request.status === "searching" && (
-          <div className="mt-5 space-y-5">
+        <AnimatePresence mode="wait" initial={false}>
+          {/* Searching State */}
+          {request.status === "searching" && (
+            <motion.div
+              key="searching"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={STATE_TRANSITION}
+              className="mt-5 space-y-5"
+            >
             <div className="flex items-start gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F0FDFA] text-[#0F766E]">
                 <Radio className="h-6 w-6 animate-pulse" aria-hidden="true" />
@@ -145,9 +155,19 @@ export function LiveMatchingClient({
             {/* Dual Countdown Cards */}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-                  Timer Kandidat Saat Ini
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
+                    Timer Kandidat Saat Ini
+                  </span>
+                  {candidateSecRemaining <= 15 && candidateSecRemaining > 0 && (
+                    <motion.span
+                      aria-hidden="true"
+                      animate={{ opacity: [0.4, 1, 0.4], scale: [0.9, 1.15, 0.9] }}
+                      transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+                      className="h-2.5 w-2.5 rounded-full bg-[#DC2626]"
+                    />
+                  )}
+                </div>
                 <p
                   className={`mt-1.5 font-heading text-3xl font-extrabold tabular-nums ${
                     candidateSecRemaining <= 15
@@ -246,9 +266,11 @@ export function LiveMatchingClient({
               </div>
             )}
 
-            <button
+            <motion.button
               type="button"
               data-testid="cancel-search-btn"
+              whileTap={{ scale: 0.985 }}
+              transition={SPRING_TACTILE}
               onClick={handleCancel}
               disabled={cancelling}
               className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[10px] border border-[#FECACA] bg-white px-4 py-2.5 text-sm font-bold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:opacity-60"
@@ -259,78 +281,98 @@ export function LiveMatchingClient({
                 <XCircle className="h-4 w-4" />
               )}
               Batalkan Pencarian
-            </button>
-          </div>
-        )}
+            </motion.button>
+            </motion.div>
+          )}
 
-        {/* Accepted Redirecting State */}
-        {request.status === "accepted" && (
-          <div className="mt-6 space-y-4 py-4 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-[#16A34A]" />
-            <h1 className="font-heading text-xl font-bold text-[#0F172A]">
-              Penyedia Jasa Ditemukan!
-            </h1>
-            <p className="text-sm text-[#475569]">
-              Mengarahkan Anda ke ruang In-App Chat bersama{" "}
-              <strong>{request.matched_provider?.business_name}</strong>...
-            </p>
-            <Link
-              href={`/chat/${request.id}`}
-              className="inline-flex min-h-[46px] items-center justify-center rounded-[10px] bg-[#16A34A] px-5 py-2.5 text-sm font-bold text-white"
+          {/* Accepted Redirecting State */}
+          {request.status === "accepted" && (
+            <motion.div
+              key="accepted"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={STATE_TRANSITION}
+              className="mt-6 space-y-4 py-4 text-center"
             >
-              Buka Ruang Chat
-            </Link>
-          </div>
-        )}
-
-        {/* No Provider Available State */}
-        {request.status === "no_provider_available" && (
-          <div
-            data-testid="no-provider-state"
-            className="mt-6 space-y-4 py-4 text-center"
-          >
-            <AlertCircle
-              className="mx-auto h-12 w-12 text-[#DC2626]"
-              aria-hidden="true"
-            />
-            <div>
-              <h1 className="font-heading text-xl font-extrabold text-[#0F172A]">
-                Sedang tidak ada penyedia jasa saat ini
-              </h1>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-[#475569]">
-                Semua penyedia jasa terdekat untuk kategori {request.category} sedang penuh, menolak, atau belum merespons dalam batas waktu pencarian.
-              </p>
-            </div>
-            <Link
-              href="/"
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#0F766E] px-6 py-3 text-sm font-bold text-white hover:bg-[#115E59]"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Coba Cari Lagi
-            </Link>
-          </div>
-        )}
-
-        {/* Cancelled State */}
-        {request.status === "cancelled" && (
-          <div className="mt-6 space-y-4 py-4 text-center">
-            <XCircle className="mx-auto h-12 w-12 text-[#64748B]" />
-            <div>
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#16A34A]" />
               <h1 className="font-heading text-xl font-bold text-[#0F172A]">
-                Pencarian Dibatalkan
+                Penyedia Jasa Ditemukan!
               </h1>
-              <p className="mt-1 text-sm text-[#475569]">
-                Anda membatalkan permintaan pencarian penyedia jasa ini.
+              <p className="text-sm text-[#475569]">
+                Mengarahkan Anda ke ruang In-App Chat bersama{" "}
+                <strong>{request.matched_provider?.business_name}</strong>...
               </p>
-            </div>
-            <Link
-              href="/"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-[10px] bg-[#0F766E] px-6 py-3 text-sm font-bold text-white hover:bg-[#115E59]"
+              <Link
+                href={`/chat/${request.id}`}
+                className="inline-flex min-h-[46px] items-center justify-center rounded-[10px] bg-[#16A34A] px-5 py-2.5 text-sm font-bold text-white"
+              >
+                Buka Ruang Chat
+              </Link>
+            </motion.div>
+          )}
+
+          {/* No Provider Available State */}
+          {request.status === "no_provider_available" && (
+            <motion.div
+              key="no_provider_available"
+              data-testid="no-provider-state"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={STATE_TRANSITION}
+              className="mt-6 space-y-4 py-4 text-center"
             >
-              Buat Permintaan Baru
-            </Link>
-          </div>
-        )}
+              <AlertCircle
+                className="mx-auto h-12 w-12 text-[#DC2626]"
+                aria-hidden="true"
+              />
+              <div>
+                <h1 className="font-heading text-xl font-extrabold text-[#0F172A]">
+                  Sedang tidak ada penyedia jasa saat ini
+                </h1>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-[#475569]">
+                  Semua penyedia jasa terdekat untuk kategori {request.category} sedang penuh, menolak, atau belum merespons dalam batas waktu pencarian.
+                </p>
+              </div>
+              <Link
+                href="/"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#0F766E] px-6 py-3 text-sm font-bold text-white hover:bg-[#115E59]"
+              >
+                <RefreshCw className="h-4 w-4" />
+                Coba Cari Lagi
+              </Link>
+            </motion.div>
+          )}
+
+          {/* Cancelled State */}
+          {request.status === "cancelled" && (
+            <motion.div
+              key="cancelled"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={STATE_TRANSITION}
+              className="mt-6 space-y-4 py-4 text-center"
+            >
+              <XCircle className="mx-auto h-12 w-12 text-[#64748B]" />
+              <div>
+                <h1 className="font-heading text-xl font-bold text-[#0F172A]">
+                  Pencarian Dibatalkan
+                </h1>
+                <p className="mt-1 text-sm text-[#475569]">
+                  Anda membatalkan permintaan pencarian penyedia jasa ini.
+                </p>
+              </div>
+              <Link
+                href="/"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-[10px] bg-[#0F766E] px-6 py-3 text-sm font-bold text-white hover:bg-[#115E59]"
+              >
+                Buat Permintaan Baru
+              </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* Request Summary Card */}

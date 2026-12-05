@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Send, Star } from "lucide-react";
 import { StarDisplay, StarPicker } from "./StarRating";
+import { STATE_TRANSITION } from "@/lib/motion";
 
 interface ReviewSummary {
   id: string;
@@ -67,21 +69,37 @@ export function ChatReviewSection({
 
   return (
     <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">
-      {review ? (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#0F172A]">
-              <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
-              Ulasan Layanan Selesai
-            </h2>
-            <StarDisplay rating={review.rating} size="md" />
-          </div>
-          <p className="rounded-[10px] bg-[#F8FAFC] p-3 text-sm text-[#0F172A]">
-            {review.comment}
-          </p>
-        </div>
-      ) : isCustomer ? (
-        <form onSubmit={handleSubmitReview} className="space-y-3">
+      <AnimatePresence mode="wait" initial={false}>
+        {review ? (
+          <motion.div
+            key="review-submitted"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={STATE_TRANSITION}
+            className="space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-heading text-base font-bold text-[#0F172A]">
+                <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
+                Ulasan Layanan Selesai
+              </h2>
+              <StarDisplay rating={review.rating} size="md" />
+            </div>
+            <p className="rounded-[10px] bg-[#F8FAFC] p-3 text-sm text-[#0F172A]">
+              {review.comment}
+            </p>
+          </motion.div>
+        ) : isCustomer ? (
+          <motion.form
+            key="review-form"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={STATE_TRANSITION}
+            onSubmit={handleSubmitReview}
+            className="space-y-3"
+          >
           <div>
             <h2 className="font-heading text-base font-bold text-[#0F172A]">
               Layanan Selesai — Beri Rating & Ulasan
@@ -147,12 +165,19 @@ export function ChatReviewSection({
             )}
             Kirim Ulasan
           </button>
-        </form>
-      ) : (
-        <p className="text-sm font-medium text-[#475569]">
-          Pesanan telah ditandai selesai. Menunggu ulasan dari customer.
-        </p>
-      )}
+          </motion.form>
+        ) : (
+          <motion.p
+            key="review-waiting"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={STATE_TRANSITION}
+            className="text-sm font-medium text-[#475569]"
+          >
+            Pesanan telah ditandai selesai. Menunggu ulasan dari customer.
+          </motion.p>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

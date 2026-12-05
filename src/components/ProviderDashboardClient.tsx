@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -257,34 +259,49 @@ export function ProviderDashboardClient({
       )}
 
       {/* Real-Time Incoming Offer Card */}
-      {offer && (
-        <IncomingOfferCard
-          offer={offer}
-          offerSecRemaining={offerSecRemaining}
-          responding={responding}
-          onAccept={handleAcceptOffer}
-          onReject={handleRejectOffer}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        {offer && (
+          <IncomingOfferCard
+            key={offer.attempt_id}
+            offer={offer}
+            offerSecRemaining={offerSecRemaining}
+            responding={responding}
+            onAccept={handleAcceptOffer}
+            onReject={handleRejectOffer}
+          />
+        )}
+      </AnimatePresence>
 
-      {feedbackMsg && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-[10px] border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          {feedbackMsg}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {feedbackMsg && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={STATE_TRANSITION}
+            className="flex items-center gap-2 rounded-[10px] border border-[#BBF7D0] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {feedbackMsg}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C]"
-        >
-          {errorMsg}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {errorMsg && (
+          <motion.div
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={STATE_TRANSITION}
+            className="rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C]"
+          >
+            {errorMsg}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Big Online/Offline Toggle & Metrics */}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -303,8 +320,10 @@ export function ProviderDashboardClient({
             </p>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.98 }}
+            transition={SPRING_TACTILE}
             onClick={toggleAvailability}
             disabled={toggling}
             className={`mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[10px] px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
@@ -326,7 +345,7 @@ export function ProviderDashboardClient({
                   : "Aktifkan Status Online"}
               </>
             )}
-          </button>
+          </motion.button>
         </section>
 
         <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">

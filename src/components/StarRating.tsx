@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { Star } from "lucide-react";
+import { SPRING_TACTILE } from "@/lib/motion";
 
 export function StarDisplay({
   rating,
@@ -55,10 +57,14 @@ export function StarPicker({
       {[1, 2, 3, 4, 5].map((star) => {
         const active = star <= value;
         return (
-          <button
+          <motion.button
             key={star}
             type="button"
             disabled={disabled}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            animate={{ scale: active ? 1.06 : 1 }}
+            transition={SPRING_TACTILE}
             onClick={() => onChange(star)}
             aria-label={`${star} bintang`}
             aria-checked={value === star}
@@ -72,7 +78,7 @@ export function StarPicker({
                   : "fill-transparent text-[#CBD5E1]"
               }`}
             />
-          </button>
+          </motion.button>
         );
       })}
     </div>

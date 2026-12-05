@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { BellRing, Check, Loader2, MapPin, X } from "lucide-react";
 import type { IncomingOffer } from "@/lib/types";
 import { formatCountdownMMSS } from "@/lib/format";
 import { formatDistanceKm } from "@/lib/geo";
+import { SPRING_CARD, SPRING_TACTILE } from "@/lib/motion";
 
 interface IncomingOfferCardProps {
   offer: IncomingOffer;
@@ -21,11 +23,17 @@ export function IncomingOfferCard({
   onAccept,
   onReject,
 }: IncomingOfferCardProps) {
+  const isUrgent = offerSecRemaining > 0 && offerSecRemaining <= 15;
+
   return (
-    <section
+    <motion.section
       role="region"
       data-testid="incoming-offer-card"
       aria-label="Tawaran order masuk"
+      initial={{ opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -12, scale: 0.985 }}
+      transition={SPRING_CARD}
       className="rounded-[14px] border-2 border-[#0F766E] bg-white p-5 shadow-md sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -44,7 +52,15 @@ export function IncomingOfferCard({
         </div>
 
         <div className="rounded-[10px] bg-[#FEE2E2] px-3.5 py-2 text-center">
-          <span className="block text-[10px] font-bold uppercase tracking-wide text-[#DC2626]">
+          <span className="flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#DC2626]">
+            {isUrgent && (
+              <motion.span
+                aria-hidden="true"
+                animate={{ opacity: [0.35, 1, 0.35], scale: [0.9, 1.2, 0.9] }}
+                transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
+                className="h-2 w-2 rounded-full bg-[#DC2626]"
+              />
+            )}
             Sisa Waktu
           </span>
           <span className="font-heading text-2xl font-extrabold text-[#DC2626] tabular-nums">
@@ -88,9 +104,11 @@ export function IncomingOfferCard({
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <button
+        <motion.button
           type="button"
           data-testid="reject-offer-btn"
+          whileTap={{ scale: 0.97 }}
+          transition={SPRING_TACTILE}
           onClick={onReject}
           disabled={responding !== null || offerSecRemaining <= 0}
           className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-5 py-3 text-base font-bold text-[#DC2626] transition-colors hover:bg-[#FECACA] disabled:opacity-60"
@@ -101,11 +119,13 @@ export function IncomingOfferCard({
             <X className="h-5 w-5" />
           )}
           Tolak
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
           data-testid="accept-offer-btn"
+          whileTap={{ scale: 0.97 }}
+          transition={SPRING_TACTILE}
           onClick={onAccept}
           disabled={responding !== null || offerSecRemaining <= 0}
           className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[10px] bg-[#16A34A] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#15803D] disabled:opacity-60"
@@ -116,8 +136,8 @@ export function IncomingOfferCard({
             <Check className="h-5 w-5" />
           )}
           Terima Order
-        </button>
+        </motion.button>
       </div>
-    </section>
+    </motion.section>
   );
 }

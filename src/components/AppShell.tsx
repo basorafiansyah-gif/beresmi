@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ClipboardList,
   Compass,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { useOnlineStatus } from "./PwaProvider";
+import { STATE_TRANSITION } from "@/lib/motion";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -39,7 +41,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Link
@@ -168,19 +171,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Offline State Banner */}
-        {!isOnline && (
-          <div
-            role="status"
-            className="border-t border-[#FDE68A] bg-[#FEF3C7] px-4 py-2 text-xs font-medium text-[#B45309]"
-          >
-            <div className="mx-auto flex max-w-6xl items-center gap-2">
-              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                Anda sedang offline. Sambungkan internet untuk menjalankan dispatch real-time dan chat.
-              </span>
-            </div>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {!isOnline && (
+            <motion.div
+              role="status"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={STATE_TRANSITION}
+              className="border-t border-[#FDE68A] bg-[#FEF3C7] px-4 py-2 text-xs font-medium text-[#B45309]"
+            >
+              <div className="mx-auto flex max-w-6xl items-center gap-2">
+                <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Anda sedang offline. Sambungkan internet untuk menjalankan dispatch real-time dan chat.
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 sm:px-6 md:py-7 md:pb-12">
@@ -290,5 +299,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </nav>
     </div>
+    </MotionConfig>
   );
 }

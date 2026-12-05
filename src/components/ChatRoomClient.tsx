@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { EASE_OUT_EXPO, SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -235,9 +237,11 @@ export function ChatRoomClient({
           </div>
 
           {request.status === "accepted" && !isReadOnlyAdmin && (
-            <button
+            <motion.button
               type="button"
               data-testid="mark-completed-btn"
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_TACTILE}
               onClick={handleMarkCompleted}
               disabled={completing}
               className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#16A34A] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#15803D] disabled:opacity-60"
@@ -248,29 +252,37 @@ export function ChatRoomClient({
                 <CheckCircle2 className="h-4 w-4" />
               )}
               Tandai Selesai
-            </button>
+            </motion.button>
           )}
         </div>
       </section>
 
       {/* Collapsible Mini Leaflet Map */}
-      {showMap && (
-        <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-4">
-          <p className="mb-2 text-xs font-semibold text-[#475569]">
-            {mapLabel} •{" "}
-            <span className="tabular-nums">
-              {mapLat.toFixed(5)}, {mapLng.toFixed(5)}
-            </span>
-          </p>
-          <DynamicLeafletMap
-            mode="view"
-            latitude={mapLat}
-            longitude={mapLng}
-            label={mapLabel}
-            heightClass="h-[220px]"
-          />
-        </section>
-      )}
+      <AnimatePresence initial={false}>
+        {showMap && (
+          <motion.section
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={STATE_TRANSITION}
+            className="rounded-[14px] border border-[#E2E8F0] bg-white p-4"
+          >
+            <p className="mb-2 text-xs font-semibold text-[#475569]">
+              {mapLabel} •{" "}
+              <span className="tabular-nums">
+                {mapLat.toFixed(5)}, {mapLng.toFixed(5)}
+              </span>
+            </p>
+            <DynamicLeafletMap
+              mode="view"
+              latitude={mapLat}
+              longitude={mapLng}
+              label={mapLabel}
+              heightClass="h-[220px]"
+            />
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {/* Review Form / Submitted Review when completed */}
       {request.status === "completed" && (
@@ -306,8 +318,11 @@ export function ChatRoomClient({
             messages.map((msg) => {
               const isMine = Boolean(user && msg.sender_id === user.id);
               return (
-                <div
+                <motion.div
                   key={msg.id}
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
                   className={`flex flex-col ${
                     isMine ? "items-end" : "items-start"
                   }`}
@@ -334,7 +349,7 @@ export function ChatRoomClient({
                       })}
                     </span>
                   </div>
-                </div>
+                </motion.div>
               );
             })
           )}
