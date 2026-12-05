@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const provider = getProviderById(providerId);
+    const provider = await getProviderById(providerId);
     if (!provider) {
       return NextResponse.json(
         { error: "Penyedia jasa tidak ditemukan." },
@@ -89,15 +89,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const hasOrder = db
-      .prepare(
-        `SELECT id FROM service_requests
-         WHERE customer_id = ? AND matched_provider_id = ?
-           AND status IN ('accepted', 'completed')
-         LIMIT 1`
-      )
-      .get(user.id, provider.id);
+    const db = await getDb();
+    const hasOrder = await db.queryOne<{ id: string }>(
+      `SELECT id FROM service_requests
+       WHERE customer_id = ? AND matched_provider_id = ?
+         AND status IN ('accepted', 'completed')
+       LIMIT 1`,
+      [user.id, provider.id]
+    );
 
     if (!hasOrder) {
       return NextResponse.json(
@@ -112,9 +111,10 @@ export async function POST(request: Request) {
     const reportId = `rep-${crypto.randomUUID()}`;
     const createdAt = new Date().toISOString();
 
-    db.prepare(
-      "INSERT INTO provider_reports (id, provider_id, reporter_id, reason, notes, is_resolved, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)"
-    ).run(reportId, provider.id, user.id, reason, notes, createdAt);
+    await db.execute(
+      "INSERT INTO provider_reports (id, provider_id, reporter_id, reason, notes, is_resolved, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+      [reportId, provider.id, user.id, reason, notes, createdAt]
+    );
 
     return NextResponse.json(
       {

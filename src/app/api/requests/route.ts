@@ -25,15 +25,17 @@ export async function GET() {
       );
     }
 
-    reconcileAllSearchingRequests();
+    await reconcileAllSearchingRequests();
 
     if (user.role === "provider") {
-      const provider = getProviderByUserId(user.id);
-      const requests = provider ? listRequestsForProvider(provider.id) : [];
+      const provider = await getProviderByUserId(user.id);
+      const requests = provider
+        ? await listRequestsForProvider(provider.id)
+        : [];
       return NextResponse.json({ requests });
     }
 
-    const requests = listRequestsForCustomer(user.id);
+    const requests = await listRequestsForCustomer(user.id);
     return NextResponse.json({ requests });
   } catch (error) {
     logServerError("GET /api/requests", error);
@@ -92,7 +94,7 @@ export async function POST(request: Request) {
     }
 
     const d = validation.data;
-    const outcome = createAndDispatchRequest({
+    const outcome = await createAndDispatchRequest({
       customerId: user.id,
       category: d.category,
       customerLat: d.customer_lat,
@@ -111,7 +113,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const detail = getServiceRequestDetail(outcome.requestId);
+    const detail = await getServiceRequestDetail(outcome.requestId);
     const publicRequest = detail ? toPublicServiceRequest(detail) : null;
 
     return NextResponse.json(

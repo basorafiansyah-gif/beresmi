@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
+import type { DbExecutor } from "./db";
 import { calculateHaversineKm } from "./geo";
 
 export const ATTEMPT_DURATION_MS = 60_000;
@@ -19,36 +19,35 @@ interface CandidateMatch {
   distance_km: number;
 }
 
-function findNextEligibleCandidate(
-  db: DatabaseSync,
+async function findNextEligibleCandidate(
+  db: DbExecutor,
   requestId: string,
   category: string,
   customerLat: number,
   customerLng: number,
   nowIso: string
-): CandidateMatch | null {
-  const rows = db
-    .prepare(
-      `SELECT pp.id, pp.latitude, pp.longitude, pp.rating_avg, pp.review_count
-       FROM provider_profiles pp
-       WHERE pp.status = 'active'
-         AND pp.is_available = 1
-         AND pp.category = ?
-         AND pp.id NOT IN (
-           SELECT da.provider_id FROM dispatch_attempts da WHERE da.request_id = ?
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM service_requests sr
-           WHERE sr.matched_provider_id = pp.id AND sr.status = 'accepted'
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM dispatch_attempts da2
-           WHERE da2.provider_id = pp.id
-             AND da2.status = 'pending'
-             AND da2.expires_at > ?
-         )`
-    )
-    .all(category, requestId, nowIso) as unknown as CandidateRow[];
+): Promise<CandidateMatch | null> {
+  const rows = await db.queryAll<CandidateRow>(
+    `SELECT pp.id, pp.latitude, pp.longitude, pp.rating_avg, pp.review_count
+     FROM provider_profiles pp
+     WHERE pp.status = 'active'
+       AND pp.is_available = 1
+       AND pp.category = ?
+       AND pp.id NOT IN (
+         SELECT da.provider_id FROM dispatch_attempts da WHERE da.request_id = ?
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM service_requests sr
+         WHERE sr.matched_provider_id = pp.id AND sr.status = 'accepted'
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM dispatch_attempts da2
+         WHERE da2.provider_id = pp.id
+           AND da2.status = 'pending'
+           AND da2.expires_at > ?
+       )`,
+    [category, requestId, nowIso]
+  );
 
   if (rows.length === 0) return null;
 
@@ -82,8 +81,8 @@ function findNextEligibleCandidate(
   };
 }
 
-export function dispatchCandidateAttempt(
-  db: DatabaseSync,
+export async function dispatchCandidateAttempt(
+  db: DbExecutor,
   request: {
     id: string;
     category: string;
@@ -93,7 +92,7 @@ export function dispatchCandidateAttempt(
   },
   nextOrder: number,
   nowMs: number
-): boolean {
+): Promise<boolean> {
   if (nextOrder > MAX_CANDIDATES) {
     return false;
   }
@@ -103,7 +102,7 @@ export function dispatchCandidateAttempt(
   }
 
   const nowIso = new Date(nowMs).toISOString();
-  const candidate = findNextEligibleCandidate(
+  const candidate = await findNextEligibleCandidate(
     db,
     request.id,
     request.category,
@@ -122,42 +121,40 @@ export function dispatchCandidateAttempt(
   );
   const attemptId = `att-${crypto.randomUUID()}`;
 
-  db.prepare(
+  await db.execute(
     `INSERT INTO dispatch_attempts (
       id, request_id, provider_id, attempt_order, distance_km, status, expires_at, responded_at
-    ) VALUES (?, ?, ?, ?, ?, 'pending', ?, NULL)`
-  ).run(
-    attemptId,
-    request.id,
-    candidate.provider_id,
-    nextOrder,
-    candidate.distance_km,
-    new Date(attemptExpiresMs).toISOString()
+    ) VALUES (?, ?, ?, ?, ?, 'pending', ?, NULL)`,
+    [
+      attemptId,
+      request.id,
+      candidate.provider_id,
+      nextOrder,
+      candidate.distance_km,
+      new Date(attemptExpiresMs).toISOString(),
+    ]
   );
 
   return true;
 }
 
-export function reconcileRequestInsideTx(
-  db: DatabaseSync,
+export async function reconcileRequestInsideTx(
+  db: DbExecutor,
   requestId: string,
   nowMs: number
-): void {
-  const req = db
-    .prepare(
-      `SELECT id, category, customer_lat, customer_lng, status, search_expires_at
-       FROM service_requests WHERE id = ?`
-    )
-    .get(requestId) as
-    | {
-        id: string;
-        category: string;
-        customer_lat: number;
-        customer_lng: number;
-        status: string;
-        search_expires_at: string;
-      }
-    | undefined;
+): Promise<void> {
+  const req = await db.queryOne<{
+    id: string;
+    category: string;
+    customer_lat: number;
+    customer_lng: number;
+    status: string;
+    search_expires_at: string;
+  }>(
+    `SELECT id, category, customer_lat, customer_lng, status, search_expires_at
+     FROM service_requests WHERE id = ?`,
+    [requestId]
+  );
 
   if (!req || req.status !== "searching") {
     return;
@@ -166,27 +163,30 @@ export function reconcileRequestInsideTx(
   const nowIso = new Date(nowMs).toISOString();
   const searchExpiresMs = Date.parse(req.search_expires_at);
 
-  const pending = db
-    .prepare(
-      `SELECT id, attempt_order, expires_at
-       FROM dispatch_attempts
-       WHERE request_id = ? AND status = 'pending'
-       ORDER BY attempt_order DESC
-       LIMIT 1`
-    )
-    .get(requestId) as
-    | { id: string; attempt_order: number; expires_at: string }
-    | undefined;
+  const pending = await db.queryOne<{
+    id: string;
+    attempt_order: number;
+    expires_at: string;
+  }>(
+    `SELECT id, attempt_order, expires_at
+     FROM dispatch_attempts
+     WHERE request_id = ? AND status = 'pending'
+     ORDER BY attempt_order DESC
+     LIMIT 1`,
+    [requestId]
+  );
 
   if (nowMs >= searchExpiresMs) {
     if (pending) {
-      db.prepare(
-        "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE id = ?"
-      ).run(nowIso, pending.id);
+      await db.execute(
+        "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE id = ?",
+        [nowIso, pending.id]
+      );
     }
-    db.prepare(
-      "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?"
-    ).run(requestId);
+    await db.execute(
+      "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?",
+      [requestId]
+    );
     return;
   }
 
@@ -196,12 +196,13 @@ export function reconcileRequestInsideTx(
       return;
     }
 
-    db.prepare(
-      "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE id = ?"
-    ).run(nowIso, pending.id);
+    await db.execute(
+      "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE id = ?",
+      [nowIso, pending.id]
+    );
 
     const nextOrder = Number(pending.attempt_order) + 1;
-    const dispatched = dispatchCandidateAttempt(
+    const dispatched = await dispatchCandidateAttempt(
       db,
       {
         id: String(req.id),
@@ -215,21 +216,21 @@ export function reconcileRequestInsideTx(
     );
 
     if (!dispatched) {
-      db.prepare(
-        "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?"
-      ).run(requestId);
+      await db.execute(
+        "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?",
+        [requestId]
+      );
     }
     return;
   }
 
-  const maxRow = db
-    .prepare(
-      "SELECT COALESCE(MAX(attempt_order), 0) AS max_order FROM dispatch_attempts WHERE request_id = ?"
-    )
-    .get(requestId) as { max_order: number } | undefined;
+  const maxRow = await db.queryOne<{ max_order: number | string }>(
+    "SELECT COALESCE(MAX(attempt_order), 0) AS max_order FROM dispatch_attempts WHERE request_id = ?",
+    [requestId]
+  );
 
   const nextOrder = Number(maxRow?.max_order ?? 0) + 1;
-  const dispatched = dispatchCandidateAttempt(
+  const dispatched = await dispatchCandidateAttempt(
     db,
     {
       id: String(req.id),
@@ -243,8 +244,9 @@ export function reconcileRequestInsideTx(
   );
 
   if (!dispatched) {
-    db.prepare(
-      "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?"
-    ).run(requestId);
+    await db.execute(
+      "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?",
+      [requestId]
+    );
   }
 }

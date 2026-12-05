@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = getProviderByUserId(user.id);
+    const existing = await getProviderByUserId(user.id);
     if (existing) {
       return NextResponse.json(
         { error: "Profil penyedia jasa Anda sudah terdaftar." },
@@ -59,32 +59,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const db = getDb();
+    const db = await getDb();
     const profileId = `prov-${crypto.randomUUID()}`;
     const updatedAt = new Date().toISOString();
     const d = validation.data;
 
-    db.prepare(
+    await db.execute(
       `INSERT INTO provider_profiles (
         id, user_id, category, business_name, description, price_estimate,
         city, district, latitude, longitude, is_available, status,
         rating_avg, review_count, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', 0, 0, ?)`
-    ).run(
-      profileId,
-      user.id,
-      d.category,
-      d.business_name,
-      d.description,
-      d.price_estimate,
-      d.city,
-      d.district,
-      d.latitude,
-      d.longitude,
-      updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', 0, 0, ?)`,
+      [
+        profileId,
+        user.id,
+        d.category,
+        d.business_name,
+        d.description,
+        d.price_estimate,
+        d.city,
+        d.district,
+        d.latitude,
+        d.longitude,
+        updatedAt,
+      ]
     );
 
-    const created = getProviderById(profileId);
+    const created = await getProviderById(profileId);
     return NextResponse.json({ provider: created }, { status: 201 });
   } catch (error) {
     logServerError("POST /api/providers", error);

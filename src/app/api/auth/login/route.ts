@@ -66,26 +66,23 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const row = db
-      .prepare(
-        `SELECT u.id, u.email, u.password_hash, u.full_name, u.role, u.token_version, u.created_at, pp.id AS provider_profile_id
-         FROM users u
-         LEFT JOIN provider_profiles pp ON pp.user_id = u.id
-         WHERE u.email = ?`
-      )
-      .get(email) as
-      | {
-          id: string;
-          email: string;
-          password_hash: string;
-          full_name: string;
-          role: UserRole;
-          token_version: number;
-          created_at: string;
-          provider_profile_id: string | null;
-        }
-      | undefined;
+    const db = await getDb();
+    const row = await db.queryOne<{
+      id: string;
+      email: string;
+      password_hash: string;
+      full_name: string;
+      role: UserRole;
+      token_version: number;
+      created_at: string;
+      provider_profile_id: string | null;
+    }>(
+      `SELECT u.id, u.email, u.password_hash, u.full_name, u.role, u.token_version, u.created_at, pp.id AS provider_profile_id
+       FROM users u
+       LEFT JOIN provider_profiles pp ON pp.user_id = u.id
+       WHERE u.email = ?`,
+      [email]
+    );
 
     if (!row) {
       // Equalize response timing when account does not exist

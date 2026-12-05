@@ -24,7 +24,7 @@ export async function GET(
     }
 
     const { requestId } = await context.params;
-    const detail = getServiceRequestDetail(requestId);
+    const detail = await getServiceRequestDetail(requestId);
     if (!detail) {
       return NextResponse.json(
         { error: "Ruang chat pesanan tidak ditemukan." },
@@ -56,7 +56,7 @@ export async function GET(
       );
     }
 
-    const messages = listMessagesForRequest(requestId);
+    const messages = await listMessagesForRequest(requestId);
 
     return NextResponse.json({
       request: toPublicServiceRequest(detail),
@@ -102,7 +102,7 @@ export async function POST(
     }
 
     const { requestId } = await context.params;
-    const detail = getServiceRequestDetail(requestId);
+    const detail = await getServiceRequestDetail(requestId);
     if (!detail) {
       return NextResponse.json(
         { error: "Pesanan tidak ditemukan." },
@@ -151,13 +151,14 @@ export async function POST(
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const messageId = `msg-${crypto.randomUUID()}`;
     const createdAt = new Date().toISOString();
 
-    db.prepare(
-      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
-    ).run(messageId, requestId, user.id, text, createdAt);
+    await db.execute(
+      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)",
+      [messageId, requestId, user.id, text, createdAt]
+    );
 
     return NextResponse.json(
       {

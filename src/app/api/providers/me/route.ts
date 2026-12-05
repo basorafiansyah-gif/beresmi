@@ -27,7 +27,7 @@ export async function GET() {
       );
     }
 
-    const provider = getProviderByUserId(user.id);
+    const provider = await getProviderByUserId(user.id);
     if (!provider) {
       return NextResponse.json(
         { error: "Profil penyedia jasa belum dilengkapi.", needsOnboarding: true },
@@ -35,8 +35,10 @@ export async function GET() {
       );
     }
 
-    const stats = getProviderStats(provider.id);
-    const reviews = listProviderReviews(provider.id);
+    const [stats, reviews] = await Promise.all([
+      getProviderStats(provider.id),
+      listProviderReviews(provider.id),
+    ]);
 
     return NextResponse.json({
       provider,
@@ -83,7 +85,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const existing = getProviderByUserId(user.id);
+    const existing = await getProviderByUserId(user.id);
     if (!existing) {
       return NextResponse.json(
         { error: "Lengkapi onboarding penyedia jasa terlebih dahulu." },
@@ -99,18 +101,19 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const updatedAt = new Date().toISOString();
 
     if (
       typeof body.is_available === "boolean" &&
       Object.keys(body).length === 1
     ) {
-      db.prepare(
-        "UPDATE provider_profiles SET is_available = ?, updated_at = ? WHERE id = ?"
-      ).run(body.is_available ? 1 : 0, updatedAt, existing.id);
+      await db.execute(
+        "UPDATE provider_profiles SET is_available = ?, updated_at = ? WHERE id = ?",
+        [body.is_available ? 1 : 0, updatedAt, existing.id]
+      );
 
-      const updated = getProviderById(existing.id);
+      const updated = await getProviderById(existing.id);
       return NextResponse.json({ provider: updated });
     }
 
@@ -125,27 +128,28 @@ export async function PATCH(request: Request) {
         ? body.is_available
         : existing.is_available;
 
-    db.prepare(
+    await db.execute(
       `UPDATE provider_profiles
        SET category = ?, business_name = ?, description = ?, price_estimate = ?,
            city = ?, district = ?, latitude = ?, longitude = ?,
            is_available = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(
-      d.category,
-      d.business_name,
-      d.description,
-      d.price_estimate,
-      d.city,
-      d.district,
-      d.latitude,
-      d.longitude,
-      isAvailable ? 1 : 0,
-      updatedAt,
-      existing.id
+       WHERE id = ?`,
+      [
+        d.category,
+        d.business_name,
+        d.description,
+        d.price_estimate,
+        d.city,
+        d.district,
+        d.latitude,
+        d.longitude,
+        isAvailable ? 1 : 0,
+        updatedAt,
+        existing.id,
+      ]
     );
 
-    const updated = getProviderById(existing.id);
+    const updated = await getProviderById(existing.id);
     return NextResponse.json({ provider: updated });
   } catch (error) {
     logServerError("PATCH /api/providers/me", error);

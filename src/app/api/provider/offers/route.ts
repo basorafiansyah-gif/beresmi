@@ -20,7 +20,7 @@ export async function GET() {
       );
     }
 
-    const provider = getProviderByUserId(user.id);
+    const provider = await getProviderByUserId(user.id);
     if (!provider) {
       return NextResponse.json(
         { error: "Profil belum dilengkapi.", needsOnboarding: true },
@@ -28,7 +28,7 @@ export async function GET() {
       );
     }
 
-    const { offer, activeRequestId } = getActiveOfferForProvider(provider.id);
+    const { offer, activeRequestId } = await getActiveOfferForProvider(provider.id);
 
     return NextResponse.json({
       offer,

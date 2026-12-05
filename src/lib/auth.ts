@@ -134,25 +134,22 @@ export async function getSessionUser(): Promise<PublicUser | null> {
   const payload = verifySessionToken(rawToken);
   if (!payload) return null;
 
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT u.id, u.email, u.full_name, u.role, u.token_version, u.created_at, pp.id AS provider_profile_id
-       FROM users u
-       LEFT JOIN provider_profiles pp ON pp.user_id = u.id
-       WHERE u.id = ?`
-    )
-    .get(payload.userId) as
-    | {
-        id: string;
-        email: string;
-        full_name: string;
-        role: UserRole;
-        token_version: number;
-        created_at: string;
-        provider_profile_id: string | null;
-      }
-    | undefined;
+  const db = await getDb();
+  const row = await db.queryOne<{
+    id: string;
+    email: string;
+    full_name: string;
+    role: UserRole;
+    token_version: number;
+    created_at: string;
+    provider_profile_id: string | null;
+  }>(
+    `SELECT u.id, u.email, u.full_name, u.role, u.token_version, u.created_at, pp.id AS provider_profile_id
+     FROM users u
+     LEFT JOIN provider_profiles pp ON pp.user_id = u.id
+     WHERE u.id = ?`,
+    [payload.userId]
+  );
 
   if (!row) return null;
   if (Number(row.token_version) !== payload.tv) {

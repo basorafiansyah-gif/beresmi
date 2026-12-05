@@ -48,10 +48,11 @@ export async function PATCH(
     }
 
     const isResolved = body.is_resolved;
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT id FROM provider_reports WHERE id = ?")
-      .get(id);
+    const db = await getDb();
+    const existing = await db.queryOne<{ id: string }>(
+      "SELECT id FROM provider_reports WHERE id = ?",
+      [id]
+    );
     if (!existing) {
       return NextResponse.json(
         { error: "Laporan tidak ditemukan." },
@@ -59,9 +60,9 @@ export async function PATCH(
       );
     }
 
-    db.prepare("UPDATE provider_reports SET is_resolved = ? WHERE id = ?").run(
-      isResolved ? 1 : 0,
-      id
+    await db.execute(
+      "UPDATE provider_reports SET is_resolved = ? WHERE id = ?",
+      [isResolved ? 1 : 0, id]
     );
 
     return NextResponse.json({ id, is_resolved: isResolved });

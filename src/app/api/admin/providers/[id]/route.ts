@@ -57,7 +57,7 @@ export async function PATCH(
       );
     }
 
-    const provider = getProviderById(id);
+    const provider = await getProviderById(id);
     if (!provider) {
       return NextResponse.json(
         { error: "Penyedia jasa tidak ditemukan." },
@@ -65,34 +65,32 @@ export async function PATCH(
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const updatedAt = new Date().toISOString();
 
-    db.exec("BEGIN IMMEDIATE");
-    try {
+    await db.withTransaction(async (tx) => {
       if (status === "suspended") {
-        db.prepare(
-          "UPDATE provider_profiles SET status = 'suspended', is_available = 0, updated_at = ? WHERE id = ?"
-        ).run(updatedAt, id);
-        db.prepare(
-          "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE provider_id = ? AND status = 'pending'"
-        ).run(updatedAt, id);
+        await tx.execute(
+          "UPDATE provider_profiles SET status = 'suspended', is_available = 0, updated_at = ? WHERE id = ?",
+          [updatedAt, id]
+        );
+        await tx.execute(
+          "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE provider_id = ? AND status = 'pending'",
+          [updatedAt, id]
+        );
       } else {
-        db.prepare(
-          "UPDATE provider_profiles SET status = ?, updated_at = ? WHERE id = ?"
-        ).run(status, updatedAt, id);
+        await tx.execute(
+          "UPDATE provider_profiles SET status = ?, updated_at = ? WHERE id = ?",
+          [status, updatedAt, id]
+        );
       }
-      db.exec("COMMIT");
-    } catch (innerErr) {
-      db.exec("ROLLBACK");
-      throw innerErr;
-    }
+    });
 
     if (status === "suspended") {
-      reconcileAllSearchingRequests();
+      await reconcileAllSearchingRequests();
     }
 
-    const updated = getProviderById(id);
+    const updated = await getProviderById(id);
     return NextResponse.json({ provider: updated });
   } catch (error) {
     logServerError("PATCH /api/admin/providers/[id]", error);

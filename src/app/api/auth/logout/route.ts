@@ -18,10 +18,11 @@ export async function POST(request: Request) {
   try {
     const user = await getSessionUser();
     if (user) {
-      const db = getDb();
-      db.prepare(
-        "UPDATE users SET token_version = token_version + 1 WHERE id = ?"
-      ).run(user.id);
+      const db = await getDb();
+      await db.execute(
+        "UPDATE users SET token_version = token_version + 1 WHERE id = ?",
+        [user.id]
+      );
     }
   } catch (error) {
     logServerError("POST /api/auth/logout", error);

@@ -1,10 +1,10 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DbClient } from "./db";
 import { hashPasswordSync } from "./password";
 
-export function seedDatabase(db: DatabaseSync): void {
-  const existing = db
-    .prepare("SELECT COUNT(*) AS count FROM users")
-    .get() as { count: number } | undefined;
+export async function seedDatabase(db: DbClient): Promise<void> {
+  const existing = await db.queryOne<{ count: number | string }>(
+    "SELECT COUNT(*) AS count FROM users"
+  );
 
   if (existing && Number(existing.count) > 0) {
     return;
@@ -19,14 +19,15 @@ export function seedDatabase(db: DatabaseSync): void {
     if (!prodAdminPassword || prodAdminPassword.length < 12) {
       return;
     }
-    db.prepare(
-      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, 'superadmin', 1, ?)"
-    ).run(
-      "usr-superadmin",
-      "admin@beresmi.id",
-      hashPasswordSync(prodAdminPassword),
-      "Superadmin Beresmi",
-      new Date().toISOString()
+    await db.execute(
+      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, 'superadmin', 1, ?) ON CONFLICT (id) DO NOTHING",
+      [
+        "usr-superadmin",
+        "admin@beresmi.id",
+        hashPasswordSync(prodAdminPassword),
+        "Superadmin Beresmi",
+        new Date().toISOString(),
+      ]
     );
     return;
   }
@@ -38,49 +39,47 @@ export function seedDatabase(db: DatabaseSync): void {
   const customerHash = hashPasswordSync("Customer123!");
   const providerHash = hashPasswordSync("Provider123!");
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const insertUser = db.prepare(
-      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)"
-    );
+  await db.withTransaction(async (tx) => {
+    const insertUserSql =
+      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)";
 
     if (adminPassword) {
-      insertUser.run(
+      await tx.execute(insertUserSql, [
         "usr-superadmin",
         "admin@beresmi.id",
         hashPasswordSync(adminPassword),
         "Superadmin Beresmi",
         "superadmin",
-        now
-      );
+        now,
+      ]);
     }
 
-    insertUser.run(
+    await tx.execute(insertUserSql, [
       "usr-customer-1",
       "customer@beresmi.id",
       customerHash,
       "Andi Pratama",
       "customer",
-      now
-    );
-    insertUser.run(
+      now,
+    ]);
+    await tx.execute(insertUserSql, [
       "usr-customer-2",
       "rina@beresmi.id",
       customerHash,
       "Rina Kartika",
       "customer",
-      now
-    );
+      now,
+    ]);
 
     if (isDevOrDemo) {
-      insertUser.run(
+      await tx.execute(insertUserSql, [
         "usr-provider-unboarded",
         "mitra.baru@beresmi.id",
         providerHash,
         "Hendra Wijaya",
         "provider",
-        now
-      );
+        now,
+      ]);
     }
 
     const providerSeed = [
@@ -324,17 +323,22 @@ export function seedDatabase(db: DatabaseSync): void {
       },
     ];
 
-    const insertProvider = db.prepare(
-      `INSERT INTO provider_profiles (
+    const insertProviderSql = `INSERT INTO provider_profiles (
         id, user_id, category, business_name, description, price_estimate,
         city, district, latitude, longitude, is_available, status,
         rating_avg, review_count, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`
-    );
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`;
 
     for (const p of providerSeed) {
-      insertUser.run(p.userId, p.email, providerHash, p.fullName, "provider", now);
-      insertProvider.run(
+      await tx.execute(insertUserSql, [
+        p.userId,
+        p.email,
+        providerHash,
+        p.fullName,
+        "provider",
+        now,
+      ]);
+      await tx.execute(insertProviderSql, [
         p.profileId,
         p.userId,
         p.category,
@@ -347,106 +351,113 @@ export function seedDatabase(db: DatabaseSync): void {
         p.lng,
         p.isAvailable,
         p.status,
-        now
-      );
+        now,
+      ]);
     }
 
-    db.prepare(
+    await tx.execute(
       `INSERT INTO service_requests (
         id, customer_id, category, customer_lat, customer_lng, customer_district,
         notes, status, matched_provider_id, search_expires_at, created_at, accepted_at, completed_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?)`
-    ).run(
-      "req-seed-1",
-      "usr-customer-1",
-      "Servis AC/Elektronik",
-      -5.1536,
-      119.4494,
-      "Kec. Panakkukang, Makassar",
-      "Cuci 2 unit AC kamar 1 PK, air sempat menetes.",
-      "prov-1",
-      "2026-12-02T10:18:00.000Z",
-      "2026-12-02T10:15:00.000Z",
-      "2026-12-02T10:15:32.000Z",
-      "2026-12-02T12:40:00.000Z"
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?)`,
+      [
+        "req-seed-1",
+        "usr-customer-1",
+        "Servis AC/Elektronik",
+        -5.1536,
+        119.4494,
+        "Kec. Panakkukang, Makassar",
+        "Cuci 2 unit AC kamar 1 PK, air sempat menetes.",
+        "prov-1",
+        "2026-12-02T10:18:00.000Z",
+        "2026-12-02T10:15:00.000Z",
+        "2026-12-02T10:15:32.000Z",
+        "2026-12-02T12:40:00.000Z",
+      ]
     );
 
-    db.prepare(
+    await tx.execute(
       `INSERT INTO dispatch_attempts (
         id, request_id, provider_id, attempt_order, distance_km, status, expires_at, responded_at
-      ) VALUES (?, ?, ?, 1, 0.3, 'accepted', ?, ?)`
-    ).run(
-      "att-seed-1",
-      "req-seed-1",
-      "prov-1",
-      "2026-12-02T10:16:00.000Z",
-      "2026-12-02T10:15:32.000Z"
+      ) VALUES (?, ?, ?, 1, 0.3, 'accepted', ?, ?)`,
+      [
+        "att-seed-1",
+        "req-seed-1",
+        "prov-1",
+        "2026-12-02T10:16:00.000Z",
+        "2026-12-02T10:15:32.000Z",
+      ]
     );
 
-    db.prepare(
-      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
-    ).run(
-      "msg-seed-1",
-      "req-seed-1",
-      "usr-prov-1",
-      "Halo Pak Andi, saya siap meluncur ke Panakkukang sekitar 20 menit lagi.",
-      "2026-12-02T10:16:10.000Z"
+    await tx.execute(
+      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)",
+      [
+        "msg-seed-1",
+        "req-seed-1",
+        "usr-prov-1",
+        "Halo Pak Andi, saya siap meluncur ke Panakkukang sekitar 20 menit lagi.",
+        "2026-12-02T10:16:10.000Z",
+      ]
     );
-    db.prepare(
-      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
-    ).run(
-      "msg-seed-2",
-      "req-seed-1",
-      "usr-customer-1",
-      "Siap Daeng, rumah pagar abu-abu di samping masjid.",
-      "2026-12-02T10:17:05.000Z"
-    );
-
-    db.prepare(
-      "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    ).run(
-      "rev-seed-1",
-      "req-seed-1",
-      "usr-customer-1",
-      "prov-1",
-      5,
-      "Teknisi datang tepat waktu, cuci 2 unit AC bersih dan dingin kembali.",
-      "2026-12-02T13:00:00.000Z"
+    await tx.execute(
+      "INSERT INTO messages (id, request_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)",
+      [
+        "msg-seed-2",
+        "req-seed-1",
+        "usr-customer-1",
+        "Siap Daeng, rumah pagar abu-abu di samping masjid.",
+        "2026-12-02T10:17:05.000Z",
+      ]
     );
 
-    db.prepare(
+    await tx.execute(
+      "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [
+        "rev-seed-1",
+        "req-seed-1",
+        "usr-customer-1",
+        "prov-1",
+        5,
+        "Teknisi datang tepat waktu, cuci 2 unit AC bersih dan dingin kembali.",
+        "2026-12-02T13:00:00.000Z",
+      ]
+    );
+
+    await tx.execute(
       `INSERT INTO service_requests (
         id, customer_id, category, customer_lat, customer_lng, customer_district,
         notes, status, matched_provider_id, search_expires_at, created_at, accepted_at, completed_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?)`
-    ).run(
-      "req-seed-2",
-      "usr-customer-2",
-      "Tukang Bangunan",
-      -5.1684,
-      119.4357,
-      "Kec. Rappocini, Makassar",
-      "Perbaikan talang atap bocor di area dapur belakang.",
-      "prov-4",
-      "2026-12-03T08:03:00.000Z",
-      "2026-12-03T08:00:00.000Z",
-      "2026-12-03T08:00:25.000Z",
-      "2026-12-03T13:15:00.000Z"
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?)`,
+      [
+        "req-seed-2",
+        "usr-customer-2",
+        "Tukang Bangunan",
+        -5.1684,
+        119.4357,
+        "Kec. Rappocini, Makassar",
+        "Perbaikan talang atap bocor di area dapur belakang.",
+        "prov-4",
+        "2026-12-03T08:03:00.000Z",
+        "2026-12-03T08:00:00.000Z",
+        "2026-12-03T08:00:25.000Z",
+        "2026-12-03T13:15:00.000Z",
+      ]
     );
 
-    db.prepare(
-      "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    ).run(
-      "rev-seed-2",
-      "req-seed-2",
-      "usr-customer-2",
-      "prov-4",
-      4,
-      "Pengerjaan rapi dan kebocoran langsung beres.",
-      "2026-12-03T13:30:00.000Z"
+    await tx.execute(
+      "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [
+        "rev-seed-2",
+        "req-seed-2",
+        "usr-customer-2",
+        "prov-4",
+        4,
+        "Pengerjaan rapi dan kebocoran langsung beres.",
+        "2026-12-03T13:30:00.000Z",
+      ]
     );
 
-    db.exec(`
+    await tx.execute(`
       UPDATE provider_profiles
       SET
         rating_avg = COALESCE((
@@ -461,21 +472,17 @@ export function seedDatabase(db: DatabaseSync): void {
         )
     `);
 
-    db.prepare(
+    await tx.execute(
       `INSERT INTO provider_reports (id, provider_id, reporter_id, reason, notes, is_resolved, created_at)
-       VALUES (?, ?, ?, ?, ?, 0, ?)`
-    ).run(
-      "rep-seed-1",
-      "prov-5",
-      "usr-customer-2",
-      "price_mismatch",
-      "Estimasi awal berbeda saat di lokasi, mohon konfirmasi standar tarif mitra.",
-      "2026-12-04T16:10:00.000Z"
+       VALUES (?, ?, ?, ?, ?, 0, ?)`,
+      [
+        "rep-seed-1",
+        "prov-5",
+        "usr-customer-2",
+        "price_mismatch",
+        "Estimasi awal berbeda saat di lokasi, mohon konfirmasi standar tarif mitra.",
+        "2026-12-04T16:10:00.000Z",
+      ]
     );
-
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  });
 }

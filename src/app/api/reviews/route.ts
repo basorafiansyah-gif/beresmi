@@ -67,103 +67,103 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      const reqRow = db
-        .prepare(
-          "SELECT id, customer_id, matched_provider_id, status FROM service_requests WHERE id = ?"
-        )
-        .get(requestId) as
-        | {
-            id: string;
-            customer_id: string;
-            matched_provider_id: string | null;
-            status: string;
-          }
-        | undefined;
+    const db = await getDb();
+    const outcome = await db.withTransaction(async (tx) => {
+      const reqRow = await tx.queryOne<{
+        id: string;
+        customer_id: string;
+        matched_provider_id: string | null;
+        status: string;
+      }>(
+        "SELECT id, customer_id, matched_provider_id, status FROM service_requests WHERE id = ?",
+        [requestId]
+      );
 
       if (!reqRow) {
-        db.exec("ROLLBACK");
-        return NextResponse.json(
-          { error: "Pesanan tidak ditemukan." },
-          { status: 404 }
-        );
+        return { error: "Pesanan tidak ditemukan.", status: 404 as const };
       }
 
       if (String(reqRow.customer_id) !== user.id) {
-        db.exec("ROLLBACK");
-        return NextResponse.json(
-          { error: "Hanya customer pemesan yang dapat memberi ulasan." },
-          { status: 403 }
-        );
+        return {
+          error: "Hanya customer pemesan yang dapat memberi ulasan.",
+          status: 403 as const,
+        };
       }
 
       if (reqRow.status !== "completed" || !reqRow.matched_provider_id) {
-        db.exec("ROLLBACK");
-        return NextResponse.json(
-          { error: "Ulasan hanya dapat dikirim setelah layanan selesai." },
-          { status: 409 }
-        );
+        return {
+          error: "Ulasan hanya dapat dikirim setelah layanan selesai.",
+          status: 409 as const,
+        };
       }
 
-      const existingReview = db
-        .prepare("SELECT id FROM reviews WHERE request_id = ?")
-        .get(requestId);
+      const existingReview = await tx.queryOne<{ id: string }>(
+        "SELECT id FROM reviews WHERE request_id = ?",
+        [requestId]
+      );
       if (existingReview) {
-        db.exec("ROLLBACK");
-        return NextResponse.json(
-          { error: "Ulasan sudah pernah dikirim untuk pesanan ini." },
-          { status: 409 }
-        );
+        return {
+          error: "Ulasan sudah pernah dikirim untuk pesanan ini.",
+          status: 409 as const,
+        };
       }
 
       const reviewId = `rev-${crypto.randomUUID()}`;
       const createdAt = new Date().toISOString();
       const providerId = String(reqRow.matched_provider_id);
 
-      db.prepare(
-        "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).run(reviewId, requestId, user.id, providerId, rating, comment, createdAt);
-
-      const agg = db
-        .prepare(
-          "SELECT ROUND(AVG(rating), 1) AS rating_avg, COUNT(*) AS review_count FROM reviews WHERE provider_id = ?"
-        )
-        .get(providerId) as {
-        rating_avg: number | null;
-        review_count: number;
-      };
-
-      const ratingAvg = Number(agg.rating_avg ?? 0);
-      const reviewCount = Number(agg.review_count ?? 0);
-
-      db.prepare(
-        "UPDATE provider_profiles SET rating_avg = ?, review_count = ? WHERE id = ?"
-      ).run(ratingAvg, reviewCount, providerId);
-
-      db.exec("COMMIT");
-
-      return NextResponse.json(
-        {
-          review: {
-            id: reviewId,
-            request_id: requestId,
-            customer_name: user.full_name,
-            provider_id: providerId,
-            rating,
-            comment,
-            created_at: createdAt,
-          },
-          rating_avg: ratingAvg,
-          review_count: reviewCount,
-        },
-        { status: 201 }
+      await tx.execute(
+        "INSERT INTO reviews (id, request_id, customer_id, provider_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [reviewId, requestId, user.id, providerId, rating, comment, createdAt]
       );
-    } catch (innerErr) {
-      db.exec("ROLLBACK");
-      throw innerErr;
+
+      const agg = await tx.queryOne<{
+        rating_avg: number | string | null;
+        review_count: number | string;
+      }>(
+        "SELECT AVG(rating) AS rating_avg, COUNT(*) AS review_count FROM reviews WHERE provider_id = ?",
+        [providerId]
+      );
+
+      const ratingAvg = Number(Number(agg?.rating_avg ?? 0).toFixed(1));
+      const reviewCount = Number(agg?.review_count ?? 0);
+
+      await tx.execute(
+        "UPDATE provider_profiles SET rating_avg = ?, review_count = ? WHERE id = ?",
+        [ratingAvg, reviewCount, providerId]
+      );
+
+      return {
+        status: 201 as const,
+        review: {
+          id: reviewId,
+          request_id: requestId,
+          customer_name: user.full_name,
+          provider_id: providerId,
+          rating,
+          comment,
+          created_at: createdAt,
+        },
+        rating_avg: ratingAvg,
+        review_count: reviewCount,
+      };
+    });
+
+    if ("error" in outcome) {
+      return NextResponse.json(
+        { error: outcome.error },
+        { status: outcome.status }
+      );
     }
+
+    return NextResponse.json(
+      {
+        review: outcome.review,
+        rating_avg: outcome.rating_avg,
+        review_count: outcome.review_count,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     logServerError("POST /api/reviews", error);
     return NextResponse.json(

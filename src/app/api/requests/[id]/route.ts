@@ -18,7 +18,7 @@ export async function GET(
     }
 
     const { id } = await context.params;
-    let detail = getServiceRequestDetail(id);
+    let detail = await getServiceRequestDetail(id);
     if (!detail) {
       return NextResponse.json(
         { error: "Permintaan jasa tidak ditemukan." },
@@ -40,8 +40,8 @@ export async function GET(
     }
 
     if (detail.status === "searching") {
-      reconcileRequest(id);
-      detail = getServiceRequestDetail(id) ?? detail;
+      await reconcileRequest(id);
+      detail = (await getServiceRequestDetail(id)) ?? detail;
     }
 
     return NextResponse.json({

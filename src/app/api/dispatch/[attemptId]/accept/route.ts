@@ -39,7 +39,7 @@ export async function POST(
       );
     }
 
-    const provider = getProviderByUserId(user.id);
+    const provider = await getProviderByUserId(user.id);
     if (!provider) {
       return NextResponse.json(
         { error: "Profil penyedia jasa belum dilengkapi." },
@@ -48,7 +48,7 @@ export async function POST(
     }
 
     const { attemptId } = await context.params;
-    const outcome = acceptDispatchAttempt(attemptId, provider.id);
+    const outcome = await acceptDispatchAttempt(attemptId, provider.id);
 
     if (!outcome.ok) {
       return NextResponse.json(

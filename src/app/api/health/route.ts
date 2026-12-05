@@ -5,8 +5,8 @@ import { logServerError } from "@/lib/request";
 
 export async function GET() {
   try {
-    const db = getDb();
-    db.prepare("SELECT 1").get();
+    const db = await getDb();
+    await db.queryOne("SELECT 1 AS ok");
 
     return NextResponse.json({
       ok: true,

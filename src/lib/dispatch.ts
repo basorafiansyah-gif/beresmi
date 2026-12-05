@@ -12,90 +12,76 @@ import {
 
 export { ATTEMPT_DURATION_MS, MAX_CANDIDATES, SEARCH_DURATION_MS };
 
-export function reconcileRequest(requestId: string): void {
-  const db = getDb();
+export async function reconcileRequest(requestId: string): Promise<void> {
+  const db = await getDb();
   const nowMs = Date.now();
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    reconcileRequestInsideTx(db, requestId, nowMs);
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  await db.withTransaction(async (tx) => {
+    await reconcileRequestInsideTx(tx, requestId, nowMs);
+  });
 }
 
-export function reconcileAllSearchingRequests(): void {
+export async function reconcileAllSearchingRequests(): Promise<void> {
   const nowMs = Date.now();
-  const db = getDb();
+  const db = await getDb();
   const nowIso = new Date(nowMs).toISOString();
-  const rows = db
-    .prepare(
-      `SELECT sr.id FROM service_requests sr
-       WHERE sr.status = 'searching'
-         AND (
-           sr.search_expires_at <= ?
-           OR NOT EXISTS (
-             SELECT 1 FROM dispatch_attempts da
-             WHERE da.request_id = sr.id
-               AND da.status = 'pending'
-               AND da.expires_at > ?
-           )
-         )`
-    )
-    .all(nowIso, nowIso) as Array<{ id: string }>;
+  const rows = await db.queryAll<{ id: string }>(
+    `SELECT sr.id FROM service_requests sr
+     WHERE sr.status = 'searching'
+       AND (
+         sr.search_expires_at <= ?
+         OR NOT EXISTS (
+           SELECT 1 FROM dispatch_attempts da
+           WHERE da.request_id = sr.id
+             AND da.status = 'pending'
+             AND da.expires_at > ?
+         )
+       )`,
+    [nowIso, nowIso]
+  );
 
   if (rows.length === 0) return;
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  await db.withTransaction(async (tx) => {
     for (const row of rows) {
-      reconcileRequestInsideTx(db, String(row.id), nowMs);
+      await reconcileRequestInsideTx(tx, String(row.id), nowMs);
     }
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  });
 }
 
-export function createAndDispatchRequest(params: {
+export async function createAndDispatchRequest(params: {
   customerId: string;
   category: ServiceCategory;
   customerLat: number;
   customerLng: number;
   customerDistrict: string;
   notes: string;
-}):
+}): Promise<
   | { ok: true; requestId: string; status: string }
-  | { ok: false; status: number; error: string; activeRequestId?: string } {
-  const db = getDb();
+  | { ok: false; status: number; error: string; activeRequestId?: string }
+> {
+  const db = await getDb();
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const searchExpiresIso = new Date(nowMs + SEARCH_DURATION_MS).toISOString();
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    // Reconcile any active searching requests first so expired provider locks are freed
-    const searchingRows = db
-      .prepare("SELECT id FROM service_requests WHERE status = 'searching'")
-      .all() as Array<{ id: string }>;
+  return db.withTransaction(async (tx) => {
+    const searchingRows = await tx.queryAll<{ id: string }>(
+      "SELECT id FROM service_requests WHERE status = 'searching'"
+    );
     for (const row of searchingRows) {
-      reconcileRequestInsideTx(db, String(row.id), nowMs);
+      await reconcileRequestInsideTx(tx, String(row.id), nowMs);
     }
 
-    const existingActive = db
-      .prepare(
-        `SELECT id, status FROM service_requests
-         WHERE customer_id = ? AND status IN ('searching', 'accepted')
-         ORDER BY created_at DESC LIMIT 1`
-      )
-      .get(params.customerId) as { id: string; status: string } | undefined;
+    const existingActive = await tx.queryOne<{ id: string; status: string }>(
+      `SELECT id, status FROM service_requests
+       WHERE customer_id = ? AND status IN ('searching', 'accepted')
+       ORDER BY created_at DESC LIMIT 1`,
+      [params.customerId]
+    );
 
     if (existingActive) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error:
           existingActive.status === "searching"
@@ -106,25 +92,26 @@ export function createAndDispatchRequest(params: {
     }
 
     const requestId = `req-${crypto.randomUUID()}`;
-    db.prepare(
+    await tx.execute(
       `INSERT INTO service_requests (
         id, customer_id, category, customer_lat, customer_lng, customer_district,
         notes, status, matched_provider_id, search_expires_at, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'searching', NULL, ?, ?)`
-    ).run(
-      requestId,
-      params.customerId,
-      params.category,
-      params.customerLat,
-      params.customerLng,
-      params.customerDistrict,
-      params.notes,
-      searchExpiresIso,
-      nowIso
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'searching', NULL, ?, ?)`,
+      [
+        requestId,
+        params.customerId,
+        params.category,
+        params.customerLat,
+        params.customerLng,
+        params.customerDistrict,
+        params.notes,
+        searchExpiresIso,
+        nowIso,
+      ]
     );
 
-    const dispatched = dispatchCandidateAttempt(
-      db,
+    const dispatched = await dispatchCandidateAttempt(
+      tx,
       {
         id: requestId,
         category: params.category,
@@ -139,80 +126,75 @@ export function createAndDispatchRequest(params: {
     let finalStatus = "searching";
     if (!dispatched) {
       finalStatus = "no_provider_available";
-      db.prepare(
-        "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?"
-      ).run(requestId);
+      await tx.execute(
+        "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?",
+        [requestId]
+      );
     }
 
-    db.exec("COMMIT");
-    return { ok: true, requestId, status: finalStatus };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+    return { ok: true as const, requestId, status: finalStatus };
+  });
 }
 
-export function acceptDispatchAttempt(
+export async function acceptDispatchAttempt(
   attemptId: string,
   providerProfileId: string
-):
-  | { ok: true; requestId: string }
-  | { ok: false; status: number; error: string } {
-  const db = getDb();
+): Promise<
+  { ok: true; requestId: string } | { ok: false; status: number; error: string }
+> {
+  const db = await getDb();
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const attemptMeta = db
-      .prepare("SELECT request_id FROM dispatch_attempts WHERE id = ?")
-      .get(attemptId) as { request_id: string } | undefined;
+  return db.withTransaction(async (tx) => {
+    const attemptMeta = await tx.queryOne<{ request_id: string }>(
+      "SELECT request_id FROM dispatch_attempts WHERE id = ?",
+      [attemptId]
+    );
 
     if (!attemptMeta) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 404,
         error: "Tawaran pesanan tidak ditemukan.",
       };
     }
 
-    // Reconcile timers inside the same exclusive transaction before checking acceptance eligibility
-    reconcileRequestInsideTx(db, String(attemptMeta.request_id), nowMs);
+    await reconcileRequestInsideTx(tx, String(attemptMeta.request_id), nowMs);
 
-    const attempt = db
-      .prepare(
-        `SELECT id, request_id, provider_id, status, expires_at
-         FROM dispatch_attempts WHERE id = ?`
-      )
-      .get(attemptId) as
-      | {
-          id: string;
-          request_id: string;
-          provider_id: string;
-          status: string;
-          expires_at: string;
-        }
-      | undefined;
+    const attempt = await tx.queryOne<{
+      id: string;
+      request_id: string;
+      provider_id: string;
+      status: string;
+      expires_at: string;
+    }>(
+      `SELECT id, request_id, provider_id, status, expires_at
+       FROM dispatch_attempts WHERE id = ?`,
+      [attemptId]
+    );
 
-    const req = db
-      .prepare(
-        `SELECT id, status, search_expires_at
-         FROM service_requests WHERE id = ?`
-      )
-      .get(String(attemptMeta.request_id)) as
-      | { id: string; status: string; search_expires_at: string }
-      | undefined;
+    const req = await tx.queryOne<{
+      id: string;
+      status: string;
+      search_expires_at: string;
+    }>(
+      `SELECT id, status, search_expires_at
+       FROM service_requests WHERE id = ?`,
+      [String(attemptMeta.request_id)]
+    );
 
     if (!attempt || !req) {
-      db.exec("ROLLBACK");
-      return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+      return {
+        ok: false as const,
+        status: 404,
+        error: "Pesanan tidak ditemukan.",
+      };
     }
 
     if (String(attempt.provider_id) !== providerProfileId) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 403,
         error: "Anda tidak berhak merespons tawaran ini.",
       };
@@ -222,9 +204,8 @@ export function acceptDispatchAttempt(
       attempt.status !== "pending" ||
       nowMs >= Date.parse(String(attempt.expires_at))
     ) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error:
           "Batas waktu 60 detik telah habis atau tawaran sudah dialihkan.",
@@ -235,159 +216,148 @@ export function acceptDispatchAttempt(
       req.status !== "searching" ||
       nowMs >= Date.parse(String(req.search_expires_at))
     ) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error: "Permintaan customer sudah tidak aktif.",
       };
     }
 
-    const provider = db
-      .prepare(
-        "SELECT status, is_available FROM provider_profiles WHERE id = ?"
-      )
-      .get(providerProfileId) as
-      | { status: string; is_available: number }
-      | undefined;
+    const provider = await tx.queryOne<{
+      status: string;
+      is_available: number;
+    }>("SELECT status, is_available FROM provider_profiles WHERE id = ?", [
+      providerProfileId,
+    ]);
 
     if (
       !provider ||
       provider.status !== "active" ||
       Number(provider.is_available) !== 1
     ) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error:
           "Status akun Anda harus Aktif dan Online untuk menerima pesanan.",
       };
     }
 
-    const activeJob = db
-      .prepare(
-        "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' LIMIT 1"
-      )
-      .get(providerProfileId);
+    const activeJob = await tx.queryOne<{ id: string }>(
+      "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' LIMIT 1",
+      [providerProfileId]
+    );
 
     if (activeJob) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error: "Anda sedang menangani pesanan aktif lainnya.",
       };
     }
 
-    db.prepare(
-      "UPDATE dispatch_attempts SET status = 'accepted', responded_at = ? WHERE id = ?"
-    ).run(nowIso, attemptId);
+    await tx.execute(
+      "UPDATE dispatch_attempts SET status = 'accepted', responded_at = ? WHERE id = ?",
+      [nowIso, attemptId]
+    );
 
-    db.prepare(
+    await tx.execute(
       `UPDATE service_requests
        SET status = 'accepted', matched_provider_id = ?, accepted_at = ?
-       WHERE id = ?`
-    ).run(providerProfileId, nowIso, String(req.id));
+       WHERE id = ?`,
+      [providerProfileId, nowIso, String(req.id)]
+    );
 
-    db.exec("COMMIT");
-    return { ok: true, requestId: String(req.id) };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+    return { ok: true as const, requestId: String(req.id) };
+  });
 }
 
-export function rejectDispatchAttempt(
+export async function rejectDispatchAttempt(
   attemptId: string,
   providerProfileId: string
-):
+): Promise<
   | { ok: true; requestId: string; nextStatus: string }
-  | { ok: false; status: number; error: string } {
-  const db = getDb();
+  | { ok: false; status: number; error: string }
+> {
+  const db = await getDb();
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const attemptMeta = db
-      .prepare("SELECT request_id FROM dispatch_attempts WHERE id = ?")
-      .get(attemptId) as { request_id: string } | undefined;
+  return db.withTransaction(async (tx) => {
+    const attemptMeta = await tx.queryOne<{ request_id: string }>(
+      "SELECT request_id FROM dispatch_attempts WHERE id = ?",
+      [attemptId]
+    );
 
     if (!attemptMeta) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 404,
         error: "Tawaran pesanan tidak ditemukan.",
       };
     }
 
-    reconcileRequestInsideTx(db, String(attemptMeta.request_id), nowMs);
+    await reconcileRequestInsideTx(tx, String(attemptMeta.request_id), nowMs);
 
-    const attempt = db
-      .prepare(
-        `SELECT id, request_id, provider_id, attempt_order, status
-         FROM dispatch_attempts WHERE id = ?`
-      )
-      .get(attemptId) as
-      | {
-          id: string;
-          request_id: string;
-          provider_id: string;
-          attempt_order: number;
-          status: string;
-        }
-      | undefined;
+    const attempt = await tx.queryOne<{
+      id: string;
+      request_id: string;
+      provider_id: string;
+      attempt_order: number;
+      status: string;
+    }>(
+      `SELECT id, request_id, provider_id, attempt_order, status
+       FROM dispatch_attempts WHERE id = ?`,
+      [attemptId]
+    );
 
-    const req = db
-      .prepare(
-        `SELECT id, category, customer_lat, customer_lng, status, search_expires_at
-         FROM service_requests WHERE id = ?`
-      )
-      .get(String(attemptMeta.request_id)) as
-      | {
-          id: string;
-          category: string;
-          customer_lat: number;
-          customer_lng: number;
-          status: string;
-          search_expires_at: string;
-        }
-      | undefined;
+    const req = await tx.queryOne<{
+      id: string;
+      category: string;
+      customer_lat: number;
+      customer_lng: number;
+      status: string;
+      search_expires_at: string;
+    }>(
+      `SELECT id, category, customer_lat, customer_lng, status, search_expires_at
+       FROM service_requests WHERE id = ?`,
+      [String(attemptMeta.request_id)]
+    );
 
     if (!attempt || !req) {
-      db.exec("ROLLBACK");
-      return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+      return {
+        ok: false as const,
+        status: 404,
+        error: "Pesanan tidak ditemukan.",
+      };
     }
 
     if (String(attempt.provider_id) !== providerProfileId) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 403,
         error: "Anda tidak berhak menolak tawaran ini.",
       };
     }
 
     if (attempt.status !== "pending") {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error: "Tawaran ini sudah tidak dalam status menunggu.",
       };
     }
 
-    db.prepare(
-      "UPDATE dispatch_attempts SET status = 'rejected', responded_at = ? WHERE id = ?"
-    ).run(nowIso, attemptId);
+    await tx.execute(
+      "UPDATE dispatch_attempts SET status = 'rejected', responded_at = ? WHERE id = ?",
+      [nowIso, attemptId]
+    );
 
     let nextStatus = req.status;
     if (req.status === "searching") {
       const nextOrder = Number(attempt.attempt_order) + 1;
-      const dispatched = dispatchCandidateAttempt(
-        db,
+      const dispatched = await dispatchCandidateAttempt(
+        tx,
         {
           id: String(req.id),
           category: String(req.category),
@@ -401,102 +371,98 @@ export function rejectDispatchAttempt(
 
       if (!dispatched) {
         nextStatus = "no_provider_available";
-        db.prepare(
-          "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?"
-        ).run(String(req.id));
+        await tx.execute(
+          "UPDATE service_requests SET status = 'no_provider_available' WHERE id = ?",
+          [String(req.id)]
+        );
       }
     }
 
-    db.exec("COMMIT");
-    return { ok: true, requestId: String(req.id), nextStatus };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+    return { ok: true as const, requestId: String(req.id), nextStatus };
+  });
 }
 
-export function cancelServiceRequest(
+export async function cancelServiceRequest(
   requestId: string,
   customerId: string
-): { ok: true } | { ok: false; status: number; error: string } {
-  const db = getDb();
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const db = await getDb();
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    reconcileRequestInsideTx(db, requestId, nowMs);
+  return db.withTransaction(async (tx) => {
+    await reconcileRequestInsideTx(tx, requestId, nowMs);
 
-    const req = db
-      .prepare("SELECT id, customer_id, status FROM service_requests WHERE id = ?")
-      .get(requestId) as
-      | { id: string; customer_id: string; status: string }
-      | undefined;
+    const req = await tx.queryOne<{
+      id: string;
+      customer_id: string;
+      status: string;
+    }>("SELECT id, customer_id, status FROM service_requests WHERE id = ?", [
+      requestId,
+    ]);
 
     if (!req) {
-      db.exec("ROLLBACK");
-      return { ok: false, status: 404, error: "Permintaan tidak ditemukan." };
+      return {
+        ok: false as const,
+        status: 404,
+        error: "Permintaan tidak ditemukan.",
+      };
     }
     if (String(req.customer_id) !== customerId) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 403,
         error: "Anda tidak berhak membatalkan permintaan ini.",
       };
     }
     if (req.status !== "searching") {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error: "Hanya pencarian aktif yang dapat dibatalkan.",
       };
     }
 
-    db.prepare(
-      "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE request_id = ? AND status = 'pending'"
-    ).run(nowIso, requestId);
-    db.prepare(
-      "UPDATE service_requests SET status = 'cancelled' WHERE id = ?"
-    ).run(requestId);
+    await tx.execute(
+      "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE request_id = ? AND status = 'pending'",
+      [nowIso, requestId]
+    );
+    await tx.execute(
+      "UPDATE service_requests SET status = 'cancelled' WHERE id = ?",
+      [requestId]
+    );
 
-    db.exec("COMMIT");
-    return { ok: true };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+    return { ok: true as const };
+  });
 }
 
-export function completeServiceRequest(
+export async function completeServiceRequest(
   requestId: string,
   actorUserId: string
-): { ok: true } | { ok: false; status: number; error: string } {
-  const db = getDb();
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const db = await getDb();
   const nowIso = new Date().toISOString();
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const req = db
-      .prepare(
-        `SELECT sr.id, sr.customer_id, sr.status, pp.user_id AS provider_user_id
-         FROM service_requests sr
-         LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
-         WHERE sr.id = ?`
-      )
-      .get(requestId) as
-      | {
-          id: string;
-          customer_id: string;
-          status: string;
-          provider_user_id: string | null;
-        }
-      | undefined;
+  return db.withTransaction(async (tx) => {
+    const req = await tx.queryOne<{
+      id: string;
+      customer_id: string;
+      status: string;
+      provider_user_id: string | null;
+    }>(
+      `SELECT sr.id, sr.customer_id, sr.status, pp.user_id AS provider_user_id
+       FROM service_requests sr
+       LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
+       WHERE sr.id = ?`,
+      [requestId]
+    );
 
     if (!req) {
-      db.exec("ROLLBACK");
-      return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+      return {
+        ok: false as const,
+        status: 404,
+        error: "Pesanan tidak ditemukan.",
+      };
     }
 
     const isParticipant =
@@ -504,93 +470,87 @@ export function completeServiceRequest(
       (req.provider_user_id && String(req.provider_user_id) === actorUserId);
 
     if (!isParticipant) {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 403,
-        error: "Hanya customer atau penyedia jasa terkait yang dapat menyelesaikan layanan.",
+        error:
+          "Hanya customer atau penyedia jasa terkait yang dapat menyelesaikan layanan.",
       };
     }
 
     if (req.status !== "accepted") {
-      db.exec("ROLLBACK");
       return {
-        ok: false,
+        ok: false as const,
         status: 409,
         error: "Hanya pesanan berstatus aktif/diterima yang dapat diselesaikan.",
       };
     }
 
-    db.prepare(
-      "UPDATE service_requests SET status = 'completed', completed_at = ? WHERE id = ?"
-    ).run(nowIso, requestId);
+    await tx.execute(
+      "UPDATE service_requests SET status = 'completed', completed_at = ? WHERE id = ?",
+      [nowIso, requestId]
+    );
 
-    db.exec("COMMIT");
-    return { ok: true };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+    return { ok: true as const };
+  });
 }
 
-export function getActiveOfferForProvider(providerProfileId: string): {
+export async function getActiveOfferForProvider(
+  providerProfileId: string
+): Promise<{
   offer: IncomingOffer | null;
   activeRequestId: string | null;
-} {
-  reconcileAllSearchingRequests();
+}> {
+  await reconcileAllSearchingRequests();
 
-  const db = getDb();
+  const db = await getDb();
   const nowIso = new Date().toISOString();
 
-  const activeAccepted = db
-    .prepare(
-      "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' ORDER BY accepted_at DESC LIMIT 1"
-    )
-    .get(providerProfileId) as { id: string } | undefined;
+  const activeAccepted = await db.queryOne<{ id: string }>(
+    "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' ORDER BY accepted_at DESC LIMIT 1",
+    [providerProfileId]
+  );
 
-  const row = db
-    .prepare(
-      `SELECT
-        da.id AS attempt_id,
-        da.request_id,
-        da.attempt_order,
-        da.distance_km,
-        da.expires_at,
-        sr.search_expires_at,
-        sr.category,
-        u.full_name AS customer_name,
-        sr.customer_district,
-        sr.customer_lat,
-        sr.customer_lng,
-        sr.notes,
-        sr.created_at
-      FROM dispatch_attempts da
-      JOIN service_requests sr ON sr.id = da.request_id
-      JOIN users u ON u.id = sr.customer_id
-      WHERE da.provider_id = ?
-        AND da.status = 'pending'
-        AND da.expires_at > ?
-        AND sr.status = 'searching'
-      ORDER BY da.expires_at ASC
-      LIMIT 1`
-    )
-    .get(providerProfileId, nowIso) as
-    | {
-        attempt_id: string;
-        request_id: string;
-        attempt_order: number;
-        distance_km: number;
-        expires_at: string;
-        search_expires_at: string;
-        category: ServiceCategory;
-        customer_name: string;
-        customer_district: string;
-        customer_lat: number;
-        customer_lng: number;
-        notes: string;
-        created_at: string;
-      }
-    | undefined;
+  const row = await db.queryOne<{
+    attempt_id: string;
+    request_id: string;
+    attempt_order: number;
+    distance_km: number;
+    expires_at: string;
+    search_expires_at: string;
+    category: ServiceCategory;
+    customer_name: string;
+    customer_district: string;
+    customer_lat: number;
+    customer_lng: number;
+    notes: string;
+    created_at: string;
+  }>(
+    `SELECT
+      da.id AS attempt_id,
+      da.request_id,
+      da.attempt_order,
+      da.distance_km,
+      da.expires_at,
+      sr.search_expires_at,
+      sr.category,
+      u.full_name AS customer_name,
+      sr.customer_district,
+      sr.customer_lat,
+      sr.customer_lng,
+      sr.notes,
+      sr.created_at
+    FROM dispatch_attempts da
+    JOIN service_requests sr ON sr.id = da.request_id
+    JOIN users u ON u.id = sr.customer_id
+    WHERE da.provider_id = ?
+      AND da.status = 'pending'
+      AND da.expires_at > ?
+      AND sr.status = 'searching'
+    ORDER BY da.expires_at ASC
+    LIMIT 1`,
+    [providerProfileId, nowIso]
+  );
 
   return {
     offer: row

@@ -17,15 +17,15 @@ export default async function HistoryPage() {
     redirect("/login?next=/history");
   }
 
-  reconcileAllSearchingRequests();
+  await reconcileAllSearchingRequests();
 
   const requests =
     user.role === "provider"
-      ? (() => {
-          const provider = getProviderByUserId(user.id);
+      ? await (async () => {
+          const provider = await getProviderByUserId(user.id);
           return provider ? listRequestsForProvider(provider.id) : [];
         })()
-      : listRequestsForCustomer(user.id);
+      : await listRequestsForCustomer(user.id);
 
   return <HistoryClient requests={requests} role={user.role} />;
 }

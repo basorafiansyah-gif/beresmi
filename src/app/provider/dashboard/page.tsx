@@ -37,15 +37,17 @@ export default async function ProviderDashboardPage() {
     );
   }
 
-  const provider = getProviderByUserId(user.id);
+  const provider = await getProviderByUserId(user.id);
   if (!provider) {
     redirect("/onboarding/provider");
   }
 
-  const { offer, activeRequestId } = getActiveOfferForProvider(provider.id);
-  const stats = getProviderStats(provider.id);
+  const [{ offer, activeRequestId }, stats, reviews] = await Promise.all([
+    getActiveOfferForProvider(provider.id),
+    getProviderStats(provider.id),
+    listProviderReviews(provider.id),
+  ]);
   stats.active_request_id = activeRequestId;
-  const reviews = listProviderReviews(provider.id);
 
   return (
     <ProviderDashboardClient

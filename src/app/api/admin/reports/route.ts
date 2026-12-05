@@ -22,8 +22,10 @@ export async function GET() {
       );
     }
 
-    const reports = listReportsForAdmin();
-    const providers = listAllProvidersForAdmin();
+    const [reports, providers] = await Promise.all([
+      listReportsForAdmin(),
+      listAllProvidersForAdmin(),
+    ]);
 
     return NextResponse.json({ reports, providers });
   } catch (error) {

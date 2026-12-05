@@ -32,7 +32,7 @@ export default async function OnboardingProviderPage() {
     );
   }
 
-  const existing = getProviderByUserId(user.id);
+  const existing = await getProviderByUserId(user.id);
   if (existing) {
     redirect("/provider/dashboard");
   }

@@ -84,10 +84,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT id FROM users WHERE email = ?")
-      .get(email);
+    const db = await getDb();
+    const existing = await db.queryOne<{ id: string }>(
+      "SELECT id FROM users WHERE email = ?",
+      [email]
+    );
 
     if (existing) {
       return NextResponse.json(
@@ -100,9 +101,10 @@ export async function POST(request: Request) {
     const createdAt = new Date().toISOString();
     const passwordHash = await hashPassword(password);
 
-    db.prepare(
-      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)"
-    ).run(userId, email, passwordHash, fullName, role, createdAt);
+    await db.execute(
+      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
+      [userId, email, passwordHash, fullName, role, createdAt]
+    );
 
     const user: PublicUser = {
       id: userId,

@@ -33,7 +33,7 @@ export async function POST(
     }
 
     const { id } = await context.params;
-    const outcome = cancelServiceRequest(id, user.id);
+    const outcome = await cancelServiceRequest(id, user.id);
 
     if (!outcome.ok) {
       return NextResponse.json(

@@ -11,8 +11,8 @@ export default async function HomePage() {
   let activeRequest = null;
 
   if (user?.role === "customer") {
-    reconcileAllSearchingRequests();
-    activeRequest = getActiveCustomerRequestId(user.id);
+    await reconcileAllSearchingRequests();
+    activeRequest = await getActiveCustomerRequestId(user.id);
   }
 
   return <CustomerHomeClient activeRequest={activeRequest} />;

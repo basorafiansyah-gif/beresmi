@@ -22,7 +22,7 @@ export default async function ChatRoomPage({
     redirect(`/login?next=${encodeURIComponent(`/chat/${requestId}`)}`);
   }
 
-  const detail = getServiceRequestDetail(requestId);
+  const detail = await getServiceRequestDetail(requestId);
   if (!detail) {
     return (
       <div className="mx-auto max-w-lg rounded-[14px] border border-[#E2E8F0] bg-white p-8 text-center">
@@ -88,7 +88,7 @@ export default async function ChatRoomPage({
     );
   }
 
-  const messages = listMessagesForRequest(requestId);
+  const messages = await listMessagesForRequest(requestId);
 
   return (
     <ChatRoomClient

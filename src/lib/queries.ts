@@ -55,45 +55,50 @@ function mapProviderRow(row: ProviderRow): ProviderProfile {
   };
 }
 
-export function getProviderById(id: string): ProviderProfile | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM provider_profiles WHERE id = ?")
-    .get(id) as unknown as ProviderRow | undefined;
+export async function getProviderById(
+  id: string
+): Promise<ProviderProfile | null> {
+  const db = await getDb();
+  const row = await db.queryOne<ProviderRow>(
+    "SELECT * FROM provider_profiles WHERE id = ?",
+    [id]
+  );
   return row ? mapProviderRow(row) : null;
 }
 
-export function getProviderByUserId(userId: string): ProviderProfile | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM provider_profiles WHERE user_id = ?")
-    .get(userId) as unknown as ProviderRow | undefined;
+export async function getProviderByUserId(
+  userId: string
+): Promise<ProviderProfile | null> {
+  const db = await getDb();
+  const row = await db.queryOne<ProviderRow>(
+    "SELECT * FROM provider_profiles WHERE user_id = ?",
+    [userId]
+  );
   return row ? mapProviderRow(row) : null;
 }
 
-export function getProviderStats(providerId: string): {
+export async function getProviderStats(providerId: string): Promise<{
   completed_count: number;
   accepted_count: number;
   active_request_id: string | null;
-} {
-  const db = getDb();
-  const counts = db
-    .prepare(
-      `SELECT
-        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
-        SUM(CASE WHEN status = 'accepted' THEN 1 ELSE 0 END) AS accepted_count
-       FROM service_requests
-       WHERE matched_provider_id = ?`
-    )
-    .get(providerId) as
-    | { completed_count: number | null; accepted_count: number | null }
-    | undefined;
+}> {
+  const db = await getDb();
+  const counts = await db.queryOne<{
+    completed_count: number | string | null;
+    accepted_count: number | string | null;
+  }>(
+    `SELECT
+      SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
+      SUM(CASE WHEN status = 'accepted' THEN 1 ELSE 0 END) AS accepted_count
+     FROM service_requests
+     WHERE matched_provider_id = ?`,
+    [providerId]
+  );
 
-  const active = db
-    .prepare(
-      "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' ORDER BY accepted_at DESC LIMIT 1"
-    )
-    .get(providerId) as { id: string } | undefined;
+  const active = await db.queryOne<{ id: string }>(
+    "SELECT id FROM service_requests WHERE matched_provider_id = ? AND status = 'accepted' ORDER BY accepted_at DESC LIMIT 1",
+    [providerId]
+  );
 
   return {
     completed_count: Number(counts?.completed_count ?? 0),
@@ -102,82 +107,68 @@ export function getProviderStats(providerId: string): {
   };
 }
 
-export function getServiceRequestDetail(
+export async function getServiceRequestDetail(
   requestId: string
-): (ServiceRequestItem & { matched_provider_user_id: string | null }) | null {
-  const db = getDb();
-  const reqRow = db
-    .prepare(
-      `SELECT
-        sr.*,
-        u.full_name AS customer_name,
-        pp.user_id AS matched_provider_user_id,
-        pp.business_name AS mp_business_name,
-        pp.price_estimate AS mp_price_estimate,
-        pp.city AS mp_city,
-        pp.district AS mp_district,
-        pp.latitude AS mp_latitude,
-        pp.longitude AS mp_longitude,
-        pp.rating_avg AS mp_rating_avg,
-        pp.review_count AS mp_review_count,
-        r.id AS review_id,
-        r.rating AS review_rating,
-        r.comment AS review_comment,
-        r.created_at AS review_created_at
-      FROM service_requests sr
-      JOIN users u ON u.id = sr.customer_id
-      LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
-      LEFT JOIN reviews r ON r.request_id = sr.id
-      WHERE sr.id = ?`
-    )
-    .get(requestId) as
-    | {
-        id: string;
-        customer_id: string;
-        customer_name: string;
-        category: ServiceCategory;
-        customer_lat: number;
-        customer_lng: number;
-        customer_district: string;
-        notes: string;
-        status: ServiceRequestStatus;
-        matched_provider_id: string | null;
-        matched_provider_user_id: string | null;
-        search_expires_at: string;
-        created_at: string;
-        accepted_at: string | null;
-        completed_at: string | null;
-        mp_business_name: string | null;
-        mp_price_estimate: string | null;
-        mp_city: CityName | null;
-        mp_district: string | null;
-        mp_latitude: number | null;
-        mp_longitude: number | null;
-        mp_rating_avg: number | null;
-        mp_review_count: number | null;
-        review_id: string | null;
-        review_rating: number | null;
-        review_comment: string | null;
-        review_created_at: string | null;
-      }
-    | undefined;
+): Promise<
+  (ServiceRequestItem & { matched_provider_user_id: string | null }) | null
+> {
+  const db = await getDb();
+  const reqRow = await db.queryOne<{
+    id: string;
+    customer_id: string;
+    customer_name: string;
+    category: ServiceCategory;
+    customer_lat: number;
+    customer_lng: number;
+    customer_district: string;
+    notes: string;
+    status: ServiceRequestStatus;
+    matched_provider_id: string | null;
+    matched_provider_user_id: string | null;
+    search_expires_at: string;
+    created_at: string;
+    accepted_at: string | null;
+    completed_at: string | null;
+    mp_business_name: string | null;
+    mp_price_estimate: string | null;
+    mp_city: CityName | null;
+    mp_district: string | null;
+    mp_latitude: number | null;
+    mp_longitude: number | null;
+    mp_rating_avg: number | null;
+    mp_review_count: number | null;
+    review_id: string | null;
+    review_rating: number | null;
+    review_comment: string | null;
+    review_created_at: string | null;
+  }>(
+    `SELECT
+      sr.*,
+      u.full_name AS customer_name,
+      pp.user_id AS matched_provider_user_id,
+      pp.business_name AS mp_business_name,
+      pp.price_estimate AS mp_price_estimate,
+      pp.city AS mp_city,
+      pp.district AS mp_district,
+      pp.latitude AS mp_latitude,
+      pp.longitude AS mp_longitude,
+      pp.rating_avg AS mp_rating_avg,
+      pp.review_count AS mp_review_count,
+      r.id AS review_id,
+      r.rating AS review_rating,
+      r.comment AS review_comment,
+      r.created_at AS review_created_at
+    FROM service_requests sr
+    JOIN users u ON u.id = sr.customer_id
+    LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
+    LEFT JOIN reviews r ON r.request_id = sr.id
+    WHERE sr.id = ?`,
+    [requestId]
+  );
 
   if (!reqRow) return null;
 
-  const attemptRows = db
-    .prepare(
-      `SELECT
-        da.*,
-        pp.business_name AS provider_business_name,
-        pp.district AS provider_district,
-        pp.city AS provider_city,
-        pp.rating_avg AS provider_rating_avg
-      FROM dispatch_attempts da
-      JOIN provider_profiles pp ON pp.id = da.provider_id
-      WHERE da.request_id = ?
-      ORDER BY da.attempt_order ASC`
-    )
-    .all(requestId) as Array<{
+  const attemptRows = await db.queryAll<{
     id: string;
     request_id: string;
     provider_id: string;
@@ -190,7 +181,19 @@ export function getServiceRequestDetail(
     provider_district: string;
     provider_city: CityName;
     provider_rating_avg: number;
-  }>;
+  }>(
+    `SELECT
+      da.*,
+      pp.business_name AS provider_business_name,
+      pp.district AS provider_district,
+      pp.city AS provider_city,
+      pp.rating_avg AS provider_rating_avg
+    FROM dispatch_attempts da
+    JOIN provider_profiles pp ON pp.id = da.provider_id
+    WHERE da.request_id = ?
+    ORDER BY da.attempt_order ASC`,
+    [requestId]
+  );
 
   const attempts: DispatchAttempt[] = attemptRows.map((a) => ({
     id: String(a.id),
@@ -266,50 +269,25 @@ export function toPublicServiceRequest(
   return publicRequest;
 }
 
-export function getActiveCustomerRequestId(customerId: string): {
+export async function getActiveCustomerRequestId(customerId: string): Promise<{
   id: string;
   status: ServiceRequestStatus;
-} | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT id, status FROM service_requests
-       WHERE customer_id = ? AND status IN ('searching', 'accepted')
-       ORDER BY created_at DESC LIMIT 1`
-    )
-    .get(customerId) as
-    | { id: string; status: ServiceRequestStatus }
-    | undefined;
+} | null> {
+  const db = await getDb();
+  const row = await db.queryOne<{ id: string; status: ServiceRequestStatus }>(
+    `SELECT id, status FROM service_requests
+     WHERE customer_id = ? AND status IN ('searching', 'accepted')
+     ORDER BY created_at DESC LIMIT 1`,
+    [customerId]
+  );
   return row ? { id: String(row.id), status: row.status } : null;
 }
 
-export function listRequestsForCustomer(
+export async function listRequestsForCustomer(
   customerId: string
-): ServiceRequestItem[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT
-        sr.*,
-        pp.business_name AS mp_business_name,
-        pp.price_estimate AS mp_price_estimate,
-        pp.city AS mp_city,
-        pp.district AS mp_district,
-        pp.latitude AS mp_latitude,
-        pp.longitude AS mp_longitude,
-        pp.rating_avg AS mp_rating_avg,
-        pp.review_count AS mp_review_count,
-        r.id AS review_id,
-        r.rating AS review_rating,
-        r.comment AS review_comment,
-        r.created_at AS review_created_at
-      FROM service_requests sr
-      LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
-      LEFT JOIN reviews r ON r.request_id = sr.id
-      WHERE sr.customer_id = ?
-      ORDER BY sr.created_at DESC`
-    )
-    .all(customerId) as unknown as Array<{
+): Promise<ServiceRequestItem[]> {
+  const db = await getDb();
+  const rows = await db.queryAll<{
     id: string;
     customer_id: string;
     category: ServiceCategory;
@@ -335,7 +313,28 @@ export function listRequestsForCustomer(
     review_rating: number | null;
     review_comment: string | null;
     review_created_at: string | null;
-  }>;
+  }>(
+    `SELECT
+      sr.*,
+      pp.business_name AS mp_business_name,
+      pp.price_estimate AS mp_price_estimate,
+      pp.city AS mp_city,
+      pp.district AS mp_district,
+      pp.latitude AS mp_latitude,
+      pp.longitude AS mp_longitude,
+      pp.rating_avg AS mp_rating_avg,
+      pp.review_count AS mp_review_count,
+      r.id AS review_id,
+      r.rating AS review_rating,
+      r.comment AS review_comment,
+      r.created_at AS review_created_at
+    FROM service_requests sr
+    LEFT JOIN provider_profiles pp ON pp.id = sr.matched_provider_id
+    LEFT JOIN reviews r ON r.request_id = sr.id
+    WHERE sr.customer_id = ?
+    ORDER BY sr.created_at DESC`,
+    [customerId]
+  );
 
   return rows.map((row) => ({
     id: String(row.id),
@@ -378,26 +377,11 @@ export function listRequestsForCustomer(
   }));
 }
 
-export function listRequestsForProvider(
+export async function listRequestsForProvider(
   providerProfileId: string
-): ServiceRequestItem[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT
-        sr.*,
-        u.full_name AS customer_name,
-        r.id AS review_id,
-        r.rating AS review_rating,
-        r.comment AS review_comment,
-        r.created_at AS review_created_at
-      FROM service_requests sr
-      JOIN users u ON u.id = sr.customer_id
-      LEFT JOIN reviews r ON r.request_id = sr.id
-      WHERE sr.matched_provider_id = ?
-      ORDER BY sr.created_at DESC`
-    )
-    .all(providerProfileId) as unknown as Array<{
+): Promise<ServiceRequestItem[]> {
+  const db = await getDb();
+  const rows = await db.queryAll<{
     id: string;
     customer_id: string;
     customer_name: string;
@@ -416,7 +400,21 @@ export function listRequestsForProvider(
     review_rating: number | null;
     review_comment: string | null;
     review_created_at: string | null;
-  }>;
+  }>(
+    `SELECT
+      sr.*,
+      u.full_name AS customer_name,
+      r.id AS review_id,
+      r.rating AS review_rating,
+      r.comment AS review_comment,
+      r.created_at AS review_created_at
+    FROM service_requests sr
+    JOIN users u ON u.id = sr.customer_id
+    LEFT JOIN reviews r ON r.request_id = sr.id
+    WHERE sr.matched_provider_id = ?
+    ORDER BY sr.created_at DESC`,
+    [providerProfileId]
+  );
 
   return rows.map((row) => ({
     id: String(row.id),
@@ -446,17 +444,11 @@ export function listRequestsForProvider(
   }));
 }
 
-export function listMessagesForRequest(requestId: string): ChatMessage[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT m.id, m.request_id, m.sender_id, u.full_name AS sender_name, u.role AS sender_role, m.body, m.created_at
-       FROM messages m
-       JOIN users u ON u.id = m.sender_id
-       WHERE m.request_id = ?
-       ORDER BY m.created_at ASC`
-    )
-    .all(requestId) as unknown as Array<{
+export async function listMessagesForRequest(
+  requestId: string
+): Promise<ChatMessage[]> {
+  const db = await getDb();
+  const rows = await db.queryAll<{
     id: string;
     request_id: string;
     sender_id: string;
@@ -464,7 +456,14 @@ export function listMessagesForRequest(requestId: string): ChatMessage[] {
     sender_role: UserRole;
     body: string;
     created_at: string;
-  }>;
+  }>(
+    `SELECT m.id, m.request_id, m.sender_id, u.full_name AS sender_name, u.role AS sender_role, m.body, m.created_at
+     FROM messages m
+     JOIN users u ON u.id = m.sender_id
+     WHERE m.request_id = ?
+     ORDER BY m.created_at ASC`,
+    [requestId]
+  );
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -477,24 +476,25 @@ export function listMessagesForRequest(requestId: string): ChatMessage[] {
   }));
 }
 
-export function listProviderReviews(providerId: string): ReviewItem[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT
-        r.id,
-        r.request_id,
-        u.full_name AS customer_name,
-        r.provider_id,
-        r.rating,
-        r.comment,
-        r.created_at
-      FROM reviews r
-      JOIN users u ON u.id = r.customer_id
-      WHERE r.provider_id = ?
-      ORDER BY r.created_at DESC`
-    )
-    .all(providerId) as unknown as ReviewItem[];
+export async function listProviderReviews(
+  providerId: string
+): Promise<ReviewItem[]> {
+  const db = await getDb();
+  const rows = await db.queryAll<ReviewItem>(
+    `SELECT
+      r.id,
+      r.request_id,
+      u.full_name AS customer_name,
+      r.provider_id,
+      r.rating,
+      r.comment,
+      r.created_at
+    FROM reviews r
+    JOIN users u ON u.id = r.customer_id
+    WHERE r.provider_id = ?
+    ORDER BY r.created_at DESC`,
+    [providerId]
+  );
 
   return rows.map((r) => ({
     id: String(r.id),

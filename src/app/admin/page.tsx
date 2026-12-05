@@ -35,8 +35,10 @@ export default async function AdminPage() {
     );
   }
 
-  const reports = listReportsForAdmin();
-  const providers = listAllProvidersForAdmin();
+  const [reports, providers] = await Promise.all([
+    listReportsForAdmin(),
+    listAllProvidersForAdmin(),
+  ]);
 
   return (
     <AdminPanelClient initialReports={reports} initialProviders={providers} />

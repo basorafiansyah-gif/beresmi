@@ -19,7 +19,7 @@ export default async function MatchingPage({
     redirect(`/login?next=${encodeURIComponent(`/request/${id}/matching`)}`);
   }
 
-  let detail = getServiceRequestDetail(id);
+  let detail = await getServiceRequestDetail(id);
 
   if (!detail) {
     return (
@@ -57,8 +57,8 @@ export default async function MatchingPage({
   }
 
   if (detail.status === "searching") {
-    reconcileRequest(id);
-    detail = getServiceRequestDetail(id) ?? detail;
+    await reconcileRequest(id);
+    detail = (await getServiceRequestDetail(id)) ?? detail;
   }
 
   if (detail.status === "accepted" || detail.status === "completed") {
