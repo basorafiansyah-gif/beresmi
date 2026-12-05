@@ -248,7 +248,12 @@ export function CustomerHomeClient({
       )}
 
       {/* Hero Section */}
-      <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5 sm:p-6">
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={STATE_TRANSITION}
+        className="rounded-[14px] border border-[#E2E8F0] bg-white p-5 sm:p-6"
+      >
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0FDFA] px-3 py-1 text-xs font-bold text-[#0F766E]">
           Dispatch Real-Time • 3 Kandidat Terdekat × 60 Detik
         </span>
@@ -277,10 +282,13 @@ export function CustomerHomeClient({
             </Link>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* Main Dispatch Form */}
-      <form
+      <motion.form
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...STATE_TRANSITION, delay: 0.05 }}
         onSubmit={handleSubmit}
         className="space-y-6 rounded-[14px] border border-[#E2E8F0] bg-white p-5 sm:p-6"
       >
@@ -306,6 +314,7 @@ export function CustomerHomeClient({
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.985 }}
                   transition={SPRING_TACTILE}
                   onClick={() => setSelectedCategory(cat.name)}
@@ -556,7 +565,7 @@ export function CustomerHomeClient({
             </>
           )}
         </motion.button>
-      </form>
+      </motion.form>
     </div>
   );
 }
