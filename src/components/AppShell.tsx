@@ -29,14 +29,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     : "/onboarding/provider";
 
   const navLinkClass = (active: boolean) =>
-    `inline-flex min-h-[44px] items-center gap-2 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-colors ${
+    `relative inline-flex min-h-[44px] items-center gap-2 rounded-[10px] px-3.5 py-2 text-sm font-semibold transition-colors ${
       active
-        ? "bg-[#F0FDFA] text-[#0F766E]"
+        ? "bg-[#F0FDFA] text-[#0F766E] shadow-[inset_0_-2px_0_0_#0F766E]"
         : "text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
     }`;
 
   const mobileTabClass = (active: boolean) =>
-    `flex min-h-[56px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold transition-colors ${
+    `relative flex min-h-[56px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold transition-colors ${
       active ? "text-[#0F766E]" : "text-[#64748B]"
     }`;
 
@@ -202,6 +202,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Navigasi bawah mobile"
       >
         <Link href="/" className={mobileTabClass(pathname === "/")}>
+          {pathname === "/" && (
+            <motion.span
+              layoutId="mobile-tab-indicator"
+              transition={{ type: "spring", stiffness: 460, damping: 32 }}
+              aria-hidden="true"
+              className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-[#0F766E]"
+            />
+          )}
           <Compass className="h-5 w-5" aria-hidden="true" />
           <span>Beranda</span>
         </Link>

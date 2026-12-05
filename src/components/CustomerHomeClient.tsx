@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
+import { EASE_OUT_EXPO, SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -15,6 +15,8 @@ import {
   Search,
   SlidersHorizontal,
   WifiOff,
+  Check,
+  MessageSquare,
 } from "lucide-react";
 import { CATEGORY_LIST, type ServiceCategory } from "@/lib/categories";
 import {
@@ -249,24 +251,63 @@ export function CustomerHomeClient({
 
       {/* Hero Section */}
       <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={STATE_TRANSITION}
-        className="rounded-[14px] border border-[#E2E8F0] bg-white p-5 sm:p-6"
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+        className="relative overflow-hidden rounded-[18px] bg-[#0F766E] p-5 text-white shadow-lg sm:p-8"
       >
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0FDFA] px-3 py-1 text-xs font-bold text-[#0F766E]">
+        <motion.span
+          aria-hidden="true"
+          animate={{ scale: [1, 1.15, 1], opacity: [0.18, 0.3, 0.18] }}
+          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white"
+        />
+        <span className="relative inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">
+          <span className="relative flex h-2 w-2">
+            <motion.span
+              aria-hidden="true"
+              animate={{ scale: [1, 2.4], opacity: [0.7, 0] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
+              className="absolute inline-flex h-full w-full rounded-full bg-[#4ADE80]"
+            />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ADE80]" />
+          </span>
           Dispatch Real-Time • 3 Kandidat Terdekat × 60 Detik
         </span>
-        <h1 className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+        <h1 className="relative mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           Panggil Tukang & Teknisi Terdekat di Makassar, Maros, dan Gowa
         </h1>
-        <p className="mt-1.5 text-sm text-[#475569]">
+        <p className="relative mt-2 max-w-2xl text-sm text-white/85 sm:text-base">
           Pilih jenis jasa, tentukan lokasi, lalu kami hubungkan ke penyedia jasa terdekat yang sedang Online dalam hitungan detik.
         </p>
 
+        <ol className="relative mt-5 grid gap-2.5 sm:grid-cols-3">
+          {[
+            { icon: Search, title: "1. Pilih Jasa", desc: "Kategori & lokasi Anda" },
+            { icon: Radio, title: "2. Dicocokkan", desc: "3 mitra terdekat, 60 detik" },
+            { icon: MessageSquare, title: "3. Chat Langsung", desc: "Sepakati jadwal & biaya" },
+          ].map((step, i) => (
+            <motion.li
+              key={step.title}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: EASE_OUT_EXPO, delay: 0.25 + i * 0.1 }}
+              className="flex items-center gap-3 rounded-[12px] bg-white/10 px-3.5 py-3"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#0F766E]">
+                <step.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">{step.title}</span>
+                <span className="block text-xs text-white/80">{step.desc}</span>
+              </span>
+            </motion.li>
+          ))}
+        </ol>
+
         {/* Provider quick entry hint if logged in as provider */}
         {user?.role === "provider" && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#B45309]">
+          <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#B45309]">
             <span className="font-semibold">
               Anda masuk sebagai Penyedia Jasa ({user.full_name}).
             </span>
@@ -306,7 +347,7 @@ export function CustomerHomeClient({
             role="radiogroup"
             aria-label="Pilih kategori jasa"
           >
-            {CATEGORY_LIST.map((cat) => {
+            {CATEGORY_LIST.map((cat, index) => {
               const active = selectedCategory === cat.name;
               return (
                 <motion.button
@@ -314,14 +355,16 @@ export function CustomerHomeClient({
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.985 }}
-                  transition={SPRING_TACTILE}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ ...SPRING_TACTILE, delay: index * 0.05 }}
                   onClick={() => setSelectedCategory(cat.name)}
-                  className={`relative flex min-h-[72px] items-start gap-3 overflow-hidden rounded-[12px] border p-3.5 text-left transition-colors ${
+                  className={`relative flex min-h-[84px] items-start gap-3 overflow-hidden rounded-[14px] border-2 p-4 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 ${
                     active
-                      ? "border-[#0F766E] bg-[#F0FDFA] ring-1 ring-[#0F766E]"
-                      : "border-[#E2E8F0] bg-white hover:border-[#0F766E]/40 hover:bg-[#F8FAFC]"
+                      ? "border-[#0F766E] text-white"
+                      : "border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#0F766E]/50"
                   }`}
                 >
                   {active && (
@@ -329,26 +372,43 @@ export function CustomerHomeClient({
                       layoutId="home-category-active"
                       transition={SPRING_TACTILE}
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#F0FDFA]/60"
+                      className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0F766E]"
                     />
                   )}
-                  <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E2E8F0] bg-white">
+                  <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[#E2E8F0] bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={cat.icon_url}
                       alt=""
-                      className="h-5 w-5"
+                      className="h-6 w-6"
                       aria-hidden="true"
                     />
                   </span>
-                  <span className="relative z-10 min-w-0">
-                    <span className="block text-sm font-bold text-[#0F172A]">
+                  <span className="relative z-10 min-w-0 flex-1">
+                    <span className="block text-sm font-extrabold">
                       {cat.name}
                     </span>
-                    <span className="mt-0.5 block text-xs text-[#64748B]">
+                    <span
+                      className={`mt-0.5 block text-xs ${
+                        active ? "text-white/85" : "text-[#64748B]"
+                      }`}
+                    >
                       {cat.shortDesc}
                     </span>
                   </span>
+                  <AnimatePresence initial={false}>
+                    {active && (
+                      <motion.span
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                        transition={SPRING_TACTILE}
+                        className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#0F766E]"
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </motion.button>
               );
             })}

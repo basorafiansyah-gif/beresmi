@@ -308,7 +308,18 @@ export function ProviderDashboardClient({
         <section className="flex flex-col justify-between rounded-[14px] border border-[#E2E8F0] bg-white p-5">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
+              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
+                {provider.is_available && (
+                  <span className="relative flex h-2.5 w-2.5">
+                    <motion.span
+                      aria-hidden="true"
+                      animate={{ scale: [1, 2.6], opacity: [0.6, 0] }}
+                      transition={{ duration: 1.5, repeat: Infinity, ease: "easeOut" }}
+                      className="absolute inline-flex h-full w-full rounded-full bg-[#16A34A]"
+                    />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#16A34A]" />
+                  </span>
+                )}
                 Status Dispatch
               </span>
               <AvailabilityBadge isAvailable={provider.is_available} />
