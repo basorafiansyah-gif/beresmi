@@ -9,33 +9,26 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Image as ImageIcon,
   Loader2,
   MapPin,
-  Radio,
   RefreshCw,
   XCircle,
 } from "lucide-react";
 import type { ServiceRequestItem } from "@/lib/types";
-import { formatCountdownMMSS } from "@/lib/format";
-import { formatDistanceKm } from "@/lib/geo";
 import { RequestStatusBadge } from "./StatusBadge";
 
 interface LiveMatchingClientProps {
   initialRequest: ServiceRequestItem;
-  initialServerNow: string;
+  initialServerNow?: string;
 }
 
 export function LiveMatchingClient({
   initialRequest,
-  initialServerNow,
 }: LiveMatchingClientProps) {
   const router = useRouter();
 
   const [request, setRequest] = useState<ServiceRequestItem>(initialRequest);
-  const [clockOffsetMs, setClockOffsetMs] = useState<number>(
-    () => Date.parse(initialServerNow) - Date.now()
-  );
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [cancelling, setCancelling] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -47,11 +40,7 @@ export function LiveMatchingClient({
       if (!res.ok) return;
       const data = (await res.json()) as {
         request?: ServiceRequestItem;
-        server_now?: string;
       };
-      if (data.server_now) {
-        setClockOffsetMs(Date.parse(data.server_now) - Date.now());
-      }
       if (data.request) {
         setRequest(data.request);
         if (
@@ -77,13 +66,8 @@ export function LiveMatchingClient({
       void pollStatus();
     }, 1500);
 
-    const tickTimer = setInterval(() => {
-      setNowMs(Date.now());
-    }, 500);
-
     return () => {
       clearInterval(pollTimer);
-      clearInterval(tickTimer);
     };
   }, [request.status, request.id, pollStatus, router]);
 
@@ -96,30 +80,21 @@ export function LiveMatchingClient({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setErrorMsg(data.error ?? "Gagal membatalkan pencarian.");
+        setErrorMsg(data.error ?? "Gagal membatalkan pesanan.");
         void pollStatus();
         return;
       }
       setRequest((prev) => ({ ...prev, status: "cancelled" }));
     } catch {
-      setErrorMsg("Koneksi gagal saat membatalkan pencarian.");
+      setErrorMsg("Koneksi gagal saat membatalkan pesanan.");
     } finally {
       setCancelling(false);
     }
   }
 
-  const adjustedNow = nowMs + clockOffsetMs;
-  const totalSecRemaining =
-    (Date.parse(request.search_expires_at) - adjustedNow) / 1000;
-  const currentAttempt = request.current_attempt;
-  const candidateSecRemaining =
-    currentAttempt && currentAttempt.status === "pending"
-      ? (Date.parse(currentAttempt.expires_at) - adjustedNow) / 1000
-      : 0;
-
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
             {request.category}
@@ -128,7 +103,7 @@ export function LiveMatchingClient({
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
-          {/* Searching State */}
+          {/* Simple Waiting State */}
           {request.status === "searching" && (
             <motion.div
               key="searching"
@@ -138,178 +113,47 @@ export function LiveMatchingClient({
               transition={STATE_TRANSITION}
               className="mt-5 space-y-5"
             >
-            <div className="flex items-start gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D1FAE5] bg-[#ECFDF5] text-[#047857]">
-                <Radio className="h-6 w-6 animate-pulse" aria-hidden="true" />
-              </span>
-              <div>
-                <h1 className="font-heading text-xl font-extrabold text-[#0F172A]">
-                  Mencari Penyedia Jasa Terdekat...
-                </h1>
-                <p className="mt-1 text-sm text-[#475569]">
-                  Permintaan Anda dikirim bergiliran ke maksimal 3 penyedia jasa terdekat (60 detik per kandidat).
-                </p>
-              </div>
-            </div>
-
-            {/* Dual Countdown Cards */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-[#D1FAE5] bg-[#F0FDF4] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wide text-[#065F46]">
-                    Timer Kandidat Saat Ini
-                  </span>
-                  {candidateSecRemaining <= 15 && candidateSecRemaining > 0 && (
-                    <motion.span
-                      aria-hidden="true"
-                      animate={{ opacity: [0.4, 1, 0.4], scale: [0.9, 1.15, 0.9] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-                      className="h-2.5 w-2.5 rounded-full bg-[#DC2626]"
-                    />
-                  )}
-                </div>
-                <p
-                  className={`mt-1.5 font-heading text-3xl font-extrabold tabular-nums ${
-                    candidateSecRemaining <= 15
-                      ? "text-[#DC2626]"
-                      : "text-[#047857]"
-                  }`}
-                >
-                  {formatCountdownMMSS(candidateSecRemaining)}
-                </p>
-                <p className="mt-1 text-xs text-[#475569]">
-                  {currentAttempt
-                    ? `Menghubungi kandidat #${currentAttempt.attempt_order} dari 3`
-                    : "Menyiapkan kandidat berikutnya..."}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-                  Batas Total Pencarian (3 Menit)
+              <div className="flex flex-col items-center rounded-2xl border border-[#D1FAE5] bg-[#F0FDF4] px-5 py-7 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D1FAE5] bg-white text-[#047857]">
+                  <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
                 </span>
-                <p className="mt-1.5 flex items-center gap-2 font-heading text-3xl font-extrabold text-[#0F172A] tabular-nums">
-                  <Clock className="h-6 w-6 text-[#EA580C]" aria-hidden="true" />
-                  {formatCountdownMMSS(totalSecRemaining)}
+                <h1 className="mt-4 font-heading text-xl font-extrabold text-[#0F172A]">
+                  Menunggu pesanan diterima...
+                </h1>
+                <p className="mt-1.5 max-w-md text-sm text-[#475569]">
+                  Pesanan Anda sudah masuk. Begitu penyedia jasa menerima, Anda akan langsung diarahkan ke ruang chat.
                 </p>
-                <p className="mt-1 text-xs text-[#475569]">
-                  Otomatis dialihkan ke chat begitu diterima
-                </p>
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#D1FAE5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#047857]">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mohon tetap di halaman ini atau pantau lewat Riwayat
+                </div>
               </div>
-            </div>
 
-            {/* Vertical Timeline Candidate Stepper */}
-            <div className="space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-                Status Penawaran Kandidat
-              </h2>
-              <ol className="relative space-y-3 pl-9">
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-5 left-3.5 top-5 w-0.5 bg-[#E2E8F0]"
-                />
-                {[1, 2, 3].map((step) => {
-                  const attempt = request.attempts?.find(
-                    (a) => a.attempt_order === step
-                  );
-                  const isPending = attempt?.status === "pending";
-                  const isAccepted = attempt?.status === "accepted";
-                  const isRejected = attempt?.status === "rejected";
-                  const isExpired = attempt?.status === "expired";
-
-                  const nodeClass = isPending
-                    ? "border-[#047857] bg-[#047857] text-white ring-4 ring-[#D1FAE5]"
-                    : isAccepted
-                      ? "border-[#047857] bg-[#047857] text-white"
-                      : isRejected
-                        ? "border-[#FECACA] bg-[#FEE2E2] text-[#DC2626]"
-                        : isExpired
-                          ? "border-[#FDE68A] bg-[#FEF3C7] text-[#D97706]"
-                          : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]";
-
-                  return (
-                    <li key={step} className="relative">
-                      <span
-                        aria-hidden="true"
-                        className={`absolute -left-9 top-3.5 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-extrabold tabular-nums transition-colors ${nodeClass}`}
-                      >
-                        {step}
-                      </span>
-                      <div
-                        className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors ${
-                          isPending
-                            ? "border-[#047857] bg-[#ECFDF5]"
-                            : "border-[#E2E8F0] bg-white"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <span className="font-bold text-[#0F172A]">
-                            Kandidat #{step}
-                          </span>
-                          {attempt ? (
-                            <p className="truncate text-xs text-[#475569] tabular-nums">
-                              {attempt.provider_business_name} •{" "}
-                              {formatDistanceKm(attempt.distance_km)}
-                            </p>
-                          ) : (
-                            <p className="text-xs text-[#64748B]">
-                              Menunggu giliran jika kandidat sebelumnya menolak/habis waktu
-                            </p>
-                          )}
-                        </div>
-
-                        <span className="shrink-0 text-xs font-bold">
-                          {!attempt && (
-                            <span className="text-[#64748B]">Antrean</span>
-                          )}
-                          {isPending && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[#C2410C]">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              Menunggu Respons
-                            </span>
-                          )}
-                          {isRejected && (
-                            <span className="text-[#DC2626]">Ditolak</span>
-                          )}
-                          {isExpired && (
-                            <span className="text-[#D97706]">Waktu Habis</span>
-                          )}
-                          {isAccepted && (
-                            <span className="text-[#047857]">Diterima</span>
-                          )}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            {errorMsg && (
-              <div
-                role="alert"
-                className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#DC2626]"
-              >
-                {errorMsg}
-              </div>
-            )}
-
-            <motion.button
-              type="button"
-              data-testid="cancel-search-btn"
-              whileTap={{ scale: 0.985 }}
-              transition={SPRING_TACTILE}
-              onClick={handleCancel}
-              disabled={cancelling}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-white px-4 py-2.5 text-sm font-bold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] disabled:opacity-60"
-            >
-              {cancelling ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <XCircle className="h-4 w-4" />
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]"
+                >
+                  {errorMsg}
+                </div>
               )}
-              Batalkan Pencarian
-            </motion.button>
+
+              <motion.button
+                type="button"
+                data-testid="cancel-search-btn"
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_TACTILE}
+                onClick={handleCancel}
+                disabled={cancelling}
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-white px-4 py-2.5 text-sm font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-60"
+              >
+                {cancelling ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <XCircle className="h-4 w-4" />
+                )}
+                Batalkan Pesanan
+              </motion.button>
             </motion.div>
           )}
 
@@ -325,11 +169,10 @@ export function LiveMatchingClient({
             >
               <CheckCircle2 className="mx-auto h-12 w-12 text-[#047857]" />
               <h1 className="font-heading text-xl font-bold text-[#0F172A]">
-                Penyedia Jasa Ditemukan!
+                Pesanan Diterima!
               </h1>
               <p className="text-sm text-[#475569]">
-                Mengarahkan Anda ke ruang In-App Chat bersama{" "}
-                <strong>{request.matched_provider?.business_name}</strong>...
+                Mengarahkan Anda ke ruang In-App Chat bersama penyedia jasa...
               </p>
               <Link
                 href={`/chat/${request.id}`}
@@ -360,7 +203,7 @@ export function LiveMatchingClient({
                   Sedang tidak ada penyedia jasa saat ini
                 </h1>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-[#475569]">
-                  Semua penyedia jasa terdekat untuk kategori {request.category} sedang penuh, menolak, atau belum merespons dalam batas waktu pencarian.
+                  Belum ada penyedia jasa untuk layanan {request.category} yang dapat menerima pesanan Anda saat ini. Silakan coba beberapa saat lagi.
                 </p>
               </div>
               <Link
@@ -368,7 +211,7 @@ export function LiveMatchingClient({
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
               >
                 <RefreshCw className="h-4 w-4" />
-                Coba Cari Lagi
+                Coba Pesan Lagi
               </Link>
             </motion.div>
           )}
@@ -386,34 +229,57 @@ export function LiveMatchingClient({
               <XCircle className="mx-auto h-12 w-12 text-[#64748B]" />
               <div>
                 <h1 className="font-heading text-xl font-bold text-[#0F172A]">
-                  Pencarian Dibatalkan
+                  Pesanan Dibatalkan
                 </h1>
                 <p className="mt-1 text-sm text-[#475569]">
-                  Anda membatalkan permintaan pencarian penyedia jasa ini.
+                  Anda telah membatalkan pesanan jasa ini.
                 </p>
               </div>
               <Link
                 href="/"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#047857] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
               >
-                Buat Permintaan Baru
+                Buat Pesanan Baru
               </Link>
             </motion.div>
           )}
         </AnimatePresence>
       </section>
 
-      {/* Request Summary Card */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-          Detail Permintaan Anda
-        </h2>
-        <div className="mt-2.5 space-y-1.5 text-sm">
-          <p className="flex items-center gap-1.5 text-[#0F172A]">
-            <MapPin className="h-4 w-4 text-[#047857]" />
-            <span>{request.customer_district}</span>
-          </p>
-          <p className="text-[#475569]">{request.notes}</p>
+      {/* Request Summary & Customer Condition Photo Card */}
+      <section className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+        <div>
+          <h2 className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
+            Detail Permintaan Anda
+          </h2>
+          <div className="mt-2.5 space-y-1.5 text-sm">
+            <p className="flex items-center gap-1.5 font-medium text-[#0F172A]">
+              <MapPin className="h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+              <span>{request.customer_district}</span>
+            </p>
+            <p className="text-[#475569]">{request.notes}</p>
+          </div>
+        </div>
+
+        <div className="border-t border-[#E2E8F0] pt-4">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
+            Foto Kondisi yang Dikirim
+          </h3>
+          {request.photo_url ? (
+            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={request.photo_url}
+                alt="Foto kondisi pesanan yang dikirim customer"
+                className="max-h-72 w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-3 text-xs text-[#64748B]">
+              <ImageIcon className="h-4 w-4 shrink-0 text-[#64748B]" aria-hidden="true" />
+              <span>Tidak ada foto kondisi yang dilampirkan pada pesanan ini.</span>
+            </div>
+          )}
         </div>
       </section>
     </div>

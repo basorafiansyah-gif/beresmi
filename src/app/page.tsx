@@ -1,21 +1,13 @@
 import React from "react";
 import { getSessionUser } from "@/lib/auth";
 import { reconcileAllSearchingRequests } from "@/lib/dispatch";
-import {
-  getActiveCustomerRequestId,
-  getCompletedRequestCount,
-  listPublicActiveProviders,
-} from "@/lib/queries";
+import { getActiveCustomerRequestId } from "@/lib/queries";
 import { CustomerHomeClient } from "@/components/CustomerHomeClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [user, publicProviders, completedCount] = await Promise.all([
-    getSessionUser(),
-    listPublicActiveProviders(),
-    getCompletedRequestCount(),
-  ]);
+  const user = await getSessionUser();
 
   let activeRequest = null;
   if (user?.role === "customer") {
@@ -23,11 +15,5 @@ export default async function HomePage() {
     activeRequest = await getActiveCustomerRequestId(user.id);
   }
 
-  return (
-    <CustomerHomeClient
-      activeRequest={activeRequest}
-      publicProviders={publicProviders}
-      completedCount={completedCount}
-    />
-  );
+  return <CustomerHomeClient activeRequest={activeRequest} />;
 }

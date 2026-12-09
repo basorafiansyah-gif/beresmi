@@ -37,7 +37,7 @@ export function HistoryClient({
       </div>
 
       {requests.length === 0 ? (
-        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center shadow-sm">
+        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">
           <ClipboardList
             className="mx-auto h-10 w-10 text-[#64748B]"
             aria-hidden="true"
@@ -72,7 +72,7 @@ export function HistoryClient({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: "some" }}
                 transition={{ ...STATE_TRANSITION, delay: Math.min(idx * 0.04, 0.2) }}
-                className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
+                className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
               >
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                   <div className="space-y-1.5">
@@ -88,7 +88,9 @@ export function HistoryClient({
                         ? `Customer: ${item.customer_name ?? "Pelanggan"}`
                         : item.matched_provider
                           ? item.matched_provider.business_name
-                          : "Belum terhubung ke penyedia jasa"}
+                          : item.status === "searching"
+                            ? "Menunggu pesanan diterima"
+                            : "Belum terhubung ke penyedia jasa"}
                     </h2>
 
                     <p className="flex items-center gap-1.5 text-xs text-[#475569] tabular-nums">
@@ -104,6 +106,17 @@ export function HistoryClient({
                     </p>
 
                     <p className="text-sm text-[#475569]">{item.notes}</p>
+
+                    {item.photo_url && (
+                      <div className="mt-2 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] sm:max-w-xs">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.photo_url}
+                          alt="Foto kondisi pesanan"
+                          className="h-32 w-full object-cover"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="shrink-0">

@@ -23,9 +23,13 @@ export interface DbClient extends DbExecutor {
   withTransaction<T>(fn: (tx: DbExecutor) => Promise<T>): Promise<T>;
 }
 
+const SCHEMA_MIGRATION_VERSION = 2;
+
 const globalForDb = globalThis as typeof globalThis & {
   __beresmiDbClient?: DbClient;
   __beresmiInitPromise?: Promise<DbClient>;
+  __beresmiSchemaVersion?: number;
+  __beresmiMigrationPromise?: Promise<void>;
 };
 
 function toPgSql(sql: string): string {
@@ -93,6 +97,7 @@ const SCHEMA_STATEMENTS = [
     customer_lng DOUBLE PRECISION NOT NULL,
     customer_district TEXT NOT NULL,
     notes TEXT NOT NULL,
+    photo_url TEXT,
     status TEXT NOT NULL CHECK (status IN (
       'searching',
       'accepted',
@@ -215,6 +220,9 @@ async function createPostgresClient(connStr: string): Promise<DbClient> {
   for (const stmt of SCHEMA_STATEMENTS) {
     await pool.query(stmt);
   }
+  await pool.query(
+    "ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS photo_url TEXT"
+  );
   await seedDatabase(client);
 
   return client;
@@ -274,6 +282,13 @@ async function createSqliteClient(): Promise<DbClient> {
     sqlite.exec(stmt);
   }
 
+  const reqCols = sqlite
+    .prepare("PRAGMA table_info(service_requests)")
+    .all() as Array<{ name?: string }>;
+  if (!reqCols.some((col) => col.name === "photo_url")) {
+    sqlite.exec("ALTER TABLE service_requests ADD COLUMN photo_url TEXT");
+  }
+
   const exec = createSqliteExecutor(sqlite);
   const client: DbClient = {
     dialect: "sqlite",
@@ -295,8 +310,39 @@ async function createSqliteClient(): Promise<DbClient> {
   return client;
 }
 
+async function ensureLatestSchema(client: DbClient): Promise<void> {
+  if (globalForDb.__beresmiSchemaVersion === SCHEMA_MIGRATION_VERSION) {
+    return;
+  }
+
+  if (!globalForDb.__beresmiMigrationPromise) {
+    globalForDb.__beresmiMigrationPromise = (async () => {
+      if (client.dialect === "postgres") {
+        await client.execute(
+          "ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS photo_url TEXT"
+        );
+      } else {
+        const reqCols = await client.queryAll<{ name?: string }>(
+          "PRAGMA table_info(service_requests)"
+        );
+        if (!reqCols.some((col) => col.name === "photo_url")) {
+          await client.execute(
+            "ALTER TABLE service_requests ADD COLUMN photo_url TEXT"
+          );
+        }
+      }
+      globalForDb.__beresmiSchemaVersion = SCHEMA_MIGRATION_VERSION;
+    })().finally(() => {
+      globalForDb.__beresmiMigrationPromise = undefined;
+    });
+  }
+
+  await globalForDb.__beresmiMigrationPromise;
+}
+
 export async function getDb(): Promise<DbClient> {
   if (globalForDb.__beresmiDbClient) {
+    await ensureLatestSchema(globalForDb.__beresmiDbClient);
     return globalForDb.__beresmiDbClient;
   }
 
@@ -305,7 +351,8 @@ export async function getDb(): Promise<DbClient> {
     globalForDb.__beresmiInitPromise = (
       pgConn ? createPostgresClient(pgConn) : createSqliteClient()
     )
-      .then((client) => {
+      .then(async (client) => {
+        await ensureLatestSchema(client);
         globalForDb.__beresmiDbClient = client;
         return client;
       })
@@ -315,5 +362,7 @@ export async function getDb(): Promise<DbClient> {
       });
   }
 
-  return globalForDb.__beresmiInitPromise;
+  const client = await globalForDb.__beresmiInitPromise;
+  await ensureLatestSchema(client);
+  return client;
 }

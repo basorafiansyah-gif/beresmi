@@ -8,19 +8,26 @@
   --brand-soft-alt: #F0FDF4;
   --brand-border-soft: #D1FAE5;
   --accent-secondary: #EA580C;
+  --accent-strong: #C2410C;
+  --accent-soft: #FFF7ED;
+  --accent-tint: #FFEDD5;
+  --accent-border: #FED7AA;
   --accent-amber: #F59E0B;
   --canvas: #F8FAFC;
   --canvas-warm: #FBFDFC;
   --surface: #FFFFFF;
+  --surface-muted: #F1F5F9;
   --border-subtle: #E2E8F0;
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #64748B;
   --status-success-text: #047857;
   --status-success-bg: #ECFDF5;
-  --status-warning-text: #D97706;
+  --status-warning-text: #B45309;
+  --status-warning-strong: #92400E;
   --status-warning-bg: #FEF3C7;
-  --status-danger-text: #DC2626;
+  --status-danger-text: #B91C1C;
+  --status-danger-icon: #DC2626;
   --status-danger-bg: #FEE2E2;
 }
 
@@ -39,6 +46,28 @@ body {
   background-color: #F8FAFC;
   color: #0F172A;
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"],
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Memastikan OpenStreetMap Leaflet terintegrasi rapi dengan kartu */

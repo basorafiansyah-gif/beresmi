@@ -123,6 +123,7 @@ export async function getServiceRequestDetail(
     customer_lng: number;
     customer_district: string;
     notes: string;
+    photo_url: string | null;
     status: ServiceRequestStatus;
     matched_provider_id: string | null;
     matched_provider_user_id: string | null;
@@ -224,6 +225,7 @@ export async function getServiceRequestDetail(
     customer_lng: Number(reqRow.customer_lng),
     customer_district: String(reqRow.customer_district),
     notes: String(reqRow.notes),
+    photo_url: reqRow.photo_url ? String(reqRow.photo_url) : null,
     status: reqRow.status,
     matched_provider_id: reqRow.matched_provider_id
       ? String(reqRow.matched_provider_id)
@@ -263,10 +265,18 @@ export async function getServiceRequestDetail(
 }
 
 export function toPublicServiceRequest(
-  detail: ServiceRequestItem & { matched_provider_user_id: string | null }
+  detail: ServiceRequestItem & { matched_provider_user_id: string | null },
+  options?: { hideDispatchInternals?: boolean }
 ): ServiceRequestItem {
   const { matched_provider_user_id: _omit, ...publicRequest } = detail;
   void _omit;
+  if (options?.hideDispatchInternals) {
+    return {
+      ...publicRequest,
+      current_attempt: null,
+      attempts: undefined,
+    };
+  }
   return publicRequest;
 }
 
@@ -296,6 +306,7 @@ export async function listRequestsForCustomer(
     customer_lng: number;
     customer_district: string;
     notes: string;
+    photo_url: string | null;
     status: ServiceRequestStatus;
     matched_provider_id: string | null;
     search_expires_at: string;
@@ -345,6 +356,7 @@ export async function listRequestsForCustomer(
     customer_lng: Number(row.customer_lng),
     customer_district: String(row.customer_district),
     notes: String(row.notes),
+    photo_url: row.photo_url ? String(row.photo_url) : null,
     status: row.status,
     matched_provider_id: row.matched_provider_id
       ? String(row.matched_provider_id)
@@ -391,6 +403,7 @@ export async function listRequestsForProvider(
     customer_lng: number;
     customer_district: string;
     notes: string;
+    photo_url: string | null;
     status: ServiceRequestStatus;
     matched_provider_id: string | null;
     search_expires_at: string;
@@ -426,6 +439,7 @@ export async function listRequestsForProvider(
     customer_lng: Number(row.customer_lng),
     customer_district: String(row.customer_district),
     notes: String(row.notes),
+    photo_url: row.photo_url ? String(row.photo_url) : null,
     status: row.status,
     matched_provider_id: row.matched_provider_id
       ? String(row.matched_provider_id)

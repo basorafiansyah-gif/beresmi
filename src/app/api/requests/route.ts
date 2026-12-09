@@ -101,6 +101,7 @@ export async function POST(request: Request) {
       customerLng: d.customer_lng,
       customerDistrict: d.customer_district,
       notes: d.notes,
+      photoUrl: d.photo_url,
     });
 
     if (!outcome.ok) {
@@ -114,7 +115,9 @@ export async function POST(request: Request) {
     }
 
     const detail = await getServiceRequestDetail(outcome.requestId);
-    const publicRequest = detail ? toPublicServiceRequest(detail) : null;
+    const publicRequest = detail
+      ? toPublicServiceRequest(detail, { hideDispatchInternals: true })
+      : null;
 
     return NextResponse.json(
       {

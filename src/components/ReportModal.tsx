@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Loader2, X } from "lucide-react";
 import { REPORT_REASON_LABELS, type ReportReason } from "@/lib/types";
+import { STATE_TRANSITION } from "@/lib/motion";
 import { useAuth } from "./AuthProvider";
 
 interface ReportModalProps {
@@ -33,6 +35,28 @@ export function ReportModal({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !submitting) {
+        onClose();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open, submitting, onClose]);
 
   if (!open) return null;
 
@@ -66,15 +90,27 @@ export function ReportModal({
   return (
     <div
       data-lenis-prevent
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-[2px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xl">
+      <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
+        initial={{ opacity: 0, scale: 0.97, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={STATE_TRANSITION}
+        className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xl focus:outline-none"
+      >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#DC2626]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#B91C1C]">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -147,7 +183,10 @@ export function ReportModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {errorMsg && (
-              <div className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#DC2626]">
+              <div
+                role="alert"
+                className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
+              >
                 {errorMsg}
               </div>
             )}
@@ -215,7 +254,7 @@ export function ReportModal({
             </div>
           </form>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

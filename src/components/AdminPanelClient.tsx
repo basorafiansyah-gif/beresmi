@@ -178,15 +178,15 @@ export function AdminPanelClient({
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
             Laporan Terbuka
           </span>
-          <p className="mt-2 font-heading text-2xl font-extrabold text-[#EA580C] tabular-nums">
+          <p className="mt-2 font-heading text-2xl font-extrabold text-[#C2410C] tabular-nums">
             {unresolvedCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
             Total Penyedia
           </span>
@@ -194,7 +194,7 @@ export function AdminPanelClient({
             {providers.length}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
             Status Aktif
           </span>
@@ -202,7 +202,7 @@ export function AdminPanelClient({
             {activeCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
             Ditangguhkan
           </span>
@@ -225,7 +225,7 @@ export function AdminPanelClient({
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#DC2626]"
+          className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C]"
         >
           {errorMsg}
         </div>
@@ -311,12 +311,12 @@ export function AdminPanelClient({
               {filteredReports.map((rep) => (
                 <article
                   key={rep.id}
-                  className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
                 >
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-bold text-[#DC2626]">
+                        <span className="rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-bold text-[#B91C1C]">
                           {REPORT_REASON_LABELS[rep.reason]}
                         </span>
                         {rep.is_resolved ? (
@@ -324,7 +324,7 @@ export function AdminPanelClient({
                             Selesai
                           </span>
                         ) : (
-                          <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#D97706]">
+                          <span className="rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#92400E]">
                             Perlu Tinjauan
                           </span>
                         )}
@@ -443,7 +443,7 @@ export function AdminPanelClient({
             {filteredProviders.map((prov) => (
               <article
                 key={prov.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:flex-row sm:items-center"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

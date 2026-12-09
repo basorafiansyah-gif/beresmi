@@ -4,7 +4,15 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Send, Star } from "lucide-react";
 import { StarDisplay, StarPicker } from "./StarRating";
-import { STATE_TRANSITION } from "@/lib/motion";
+import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
+
+const RATING_LABELS: Record<number, string> = {
+  1: "1: Kurang Memuaskan",
+  2: "2: Perlu Perbaikan",
+  3: "3: Cukup Baik",
+  4: "4: Memuaskan",
+  5: "5: Sangat Memuaskan",
+};
 
 interface ReviewSummary {
   id: string;
@@ -68,7 +76,7 @@ export function ChatReviewSection({
   }
 
   return (
-    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
       <AnimatePresence mode="wait" initial={false}>
         {review ? (
           <motion.div
@@ -102,7 +110,7 @@ export function ChatReviewSection({
           >
           <div>
             <h2 className="font-heading text-base font-bold text-[#0F172A]">
-              Layanan Selesai — Beri Rating & Ulasan
+              Layanan Selesai: Beri Rating & Ulasan
             </h2>
             <p className="mt-0.5 text-xs text-[#475569]">
               Penilaian Anda membantu warga Makassar, Maros & Gowa memilih teknisi terbaik.
@@ -113,11 +121,16 @@ export function ChatReviewSection({
             <span className="mb-1 block text-xs font-semibold text-[#0F172A]">
               Rating (1–5 Bintang)
             </span>
-            <StarPicker
-              value={rating}
-              onChange={setRating}
-              disabled={submittingReview}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <StarPicker
+                value={rating}
+                onChange={setRating}
+                disabled={submittingReview}
+              />
+              <span className="text-xs font-semibold text-[#047857] tabular-nums">
+                {RATING_LABELS[rating]}
+              </span>
+            </div>
           </div>
 
           <div>
@@ -147,14 +160,16 @@ export function ChatReviewSection({
           {reviewError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#DC2626]"
+              className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
             >
               {reviewError}
             </div>
           )}
 
-          <button
+          <motion.button
             type="submit"
+            whileTap={{ scale: 0.98 }}
+            transition={SPRING_TACTILE}
             disabled={submittingReview}
             className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#065F46] disabled:opacity-60"
           >
@@ -164,7 +179,7 @@ export function ChatReviewSection({
               <Send className="h-4 w-4" />
             )}
             Kirim Ulasan
-          </button>
+          </motion.button>
           </motion.form>
         ) : (
           <motion.p

@@ -55,6 +55,7 @@ export async function createAndDispatchRequest(params: {
   customerLng: number;
   customerDistrict: string;
   notes: string;
+  photoUrl?: string | null;
 }): Promise<
   | { ok: true; requestId: string; status: string }
   | { ok: false; status: number; error: string; activeRequestId?: string }
@@ -95,8 +96,8 @@ export async function createAndDispatchRequest(params: {
     await tx.execute(
       `INSERT INTO service_requests (
         id, customer_id, category, customer_lat, customer_lng, customer_district,
-        notes, status, matched_provider_id, search_expires_at, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'searching', NULL, ?, ?)`,
+        notes, photo_url, status, matched_provider_id, search_expires_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'searching', NULL, ?, ?)`,
       [
         requestId,
         params.customerId,
@@ -105,6 +106,7 @@ export async function createAndDispatchRequest(params: {
         params.customerLng,
         params.customerDistrict,
         params.notes,
+        params.photoUrl ?? null,
         searchExpiresIso,
         nowIso,
       ]
@@ -524,6 +526,7 @@ export async function getActiveOfferForProvider(
     customer_lat: number;
     customer_lng: number;
     notes: string;
+    photo_url: string | null;
     created_at: string;
   }>(
     `SELECT
@@ -539,6 +542,7 @@ export async function getActiveOfferForProvider(
       sr.customer_lat,
       sr.customer_lng,
       sr.notes,
+      sr.photo_url,
       sr.created_at
     FROM dispatch_attempts da
     JOIN service_requests sr ON sr.id = da.request_id
@@ -567,6 +571,7 @@ export async function getActiveOfferForProvider(
           customer_lat: Number(row.customer_lat),
           customer_lng: Number(row.customer_lng),
           notes: String(row.notes),
+          photo_url: row.photo_url ? String(row.photo_url) : null,
           created_at: String(row.created_at),
         }
       : null,

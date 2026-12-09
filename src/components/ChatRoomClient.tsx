@@ -41,10 +41,24 @@ export function ChatRoomClient({
   const [completing, setCompleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
+  const [showFullPhoto, setShowFullPhoto] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const prevCountRef = useRef<number>(initialMessages.length);
+
+  const quickReplies = isCustomer
+    ? [
+        "Halo Pak, apakah bisa menuju lokasi sekarang?",
+        "Patokan lokasi sudah sesuai titik kecamatan di pesanan.",
+        "Boleh info estimasi biaya pengerjaannya?",
+      ]
+    : [
+        "Halo, pesanan saya terima. Mohon info patokan rumah detailnya.",
+        "Saya berangkat sekitar 15 menit lagi menuju lokasi.",
+        "Baik, peralatan kerja sudah saya siapkan.",
+      ];
 
   const pollChat = useCallback(async () => {
     try {
@@ -183,7 +197,7 @@ export function ChatRoomClient({
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#FECACA] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#FECACA] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
             >
               <Flag className="h-4 w-4" />
               Laporkan
@@ -193,7 +207,7 @@ export function ChatRoomClient({
       </div>
 
       {/* Order Header Card */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -234,6 +248,35 @@ export function ChatRoomClient({
               <strong className="text-[#0F172A]">Kebutuhan:</strong>{" "}
               {request.notes}
             </p>
+
+            {request.photo_url && (
+              <div className="mt-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    Foto Kondisi Pesanan
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowFullPhoto((prev) => !prev)}
+                    className="inline-flex min-h-[36px] items-center rounded-lg border border-[#D1FAE5] bg-white px-3 py-1 text-xs font-semibold text-[#047857] transition-colors hover:bg-[#ECFDF5]"
+                  >
+                    {showFullPhoto ? "Perkecil Foto" : "Perbesar Foto"}
+                  </button>
+                </div>
+                <div className="mt-2 overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={request.photo_url}
+                    alt="Foto kondisi pesanan dari customer"
+                    className={
+                      showFullPhoto
+                        ? "max-h-96 w-full object-contain"
+                        : "h-28 w-full object-cover sm:w-56"
+                    }
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {request.status === "accepted" && !isReadOnlyAdmin && (
@@ -265,7 +308,7 @@ export function ChatRoomClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={STATE_TRANSITION}
-            className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
+            className="rounded-2xl border border-[#E2E8F0] bg-white p-4"
           >
             <p className="mb-2 text-xs font-semibold text-[#475569]">
               {mapLabel} •{" "}
@@ -297,7 +340,7 @@ export function ChatRoomClient({
       )}
 
       {/* Real-Time Chat Messages Thread */}
-      <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
         <div className="border-b border-[#E2E8F0] px-4 py-3">
           <h2 className="font-heading text-sm font-bold text-[#0F172A]">
             In-App Chat Koordinasi
@@ -305,17 +348,36 @@ export function ChatRoomClient({
           <p className="text-xs text-[#64748B]">
             {request.status === "accepted"
               ? "Sepakati jam kedatangan, alamat detail, dan estimasi biaya sebelum pengerjaan."
-              : "Layanan selesai — percakapan dalam mode arsip."}
+              : "Layanan selesai. Percakapan tersimpan sebagai arsip."}
           </p>
         </div>
 
         <div
           data-lenis-prevent
-          className="h-[340px] space-y-3 overflow-y-auto bg-[#F8FAFC] p-4"
+          className="h-[min(460px,52dvh)] min-h-[260px] space-y-3 overflow-y-auto bg-[#F8FAFC] p-4"
         >
           {messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-center text-sm text-[#64748B]">
-              Belum ada pesan. Mulai koordinasi dengan mengirim pesan di bawah.
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <p className="max-w-sm text-sm text-[#475569]">
+                Belum ada pesan. Mulai koordinasi langsung atau pilih balasan cepat di bawah.
+              </p>
+              {request.status === "accepted" && !isReadOnlyAdmin && (
+                <div className="flex max-w-md flex-wrap items-center justify-center gap-2">
+                  {quickReplies.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => {
+                        setMessageInput(chip);
+                        inputRef.current?.focus();
+                      }}
+                      className="min-h-[40px] rounded-full border border-[#D1FAE5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#047857] transition-colors hover:bg-[#ECFDF5]"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             messages.map((msg) => {
@@ -330,7 +392,7 @@ export function ChatRoomClient({
                     isMine ? "items-end" : "items-start"
                   }`}
                 >
-                  <span className="mb-1 text-[11px] font-semibold text-[#64748B]">
+                  <span className="mb-1 text-xs font-semibold text-[#475569]">
                     {isMine ? "Anda" : msg.sender_name}
                   </span>
                   <div
@@ -342,8 +404,8 @@ export function ChatRoomClient({
                   >
                     <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                     <span
-                      className={`mt-1 block text-right text-[10px] tabular-nums ${
-                        isMine ? "text-white/80" : "text-[#64748B]"
+                      className={`mt-1 block text-right text-[11px] tabular-nums ${
+                        isMine ? "text-white/90" : "text-[#64748B]"
                       }`}
                     >
                       {new Date(msg.created_at).toLocaleTimeString("id-ID", {
@@ -362,7 +424,7 @@ export function ChatRoomClient({
         {errorMsg && (
           <div
             role="alert"
-            className="border-t border-[#FECACA] bg-[#FEE2E2] px-4 py-2 text-xs font-medium text-[#DC2626]"
+            className="border-t border-[#FECACA] bg-[#FEE2E2] px-4 py-2 text-xs font-medium text-[#B91C1C]"
           >
             {errorMsg}
           </div>
@@ -381,6 +443,7 @@ export function ChatRoomClient({
             className="flex items-center gap-2 border-t border-[#E2E8F0] bg-white p-3"
           >
             <input
+              ref={inputRef}
               type="text"
               value={messageInput}
               maxLength={1000}

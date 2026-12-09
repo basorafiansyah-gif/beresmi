@@ -32,7 +32,7 @@ export function AccountStatusBadge({
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#DC2626]">
+    <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]">
       Ditangguhkan
     </span>
   );
@@ -45,7 +45,7 @@ export function RequestStatusBadge({
 }) {
   const styles: Record<ServiceRequestStatus, { label: string; cls: string }> = {
     searching: {
-      label: "Mencari Mitra",
+      label: "Menunggu Konfirmasi",
       cls: "border border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]",
     },
     accepted: {
@@ -58,11 +58,11 @@ export function RequestStatusBadge({
     },
     no_provider_available: {
       label: "Tidak Ada Mitra",
-      cls: "bg-[#FEE2E2] text-[#DC2626]",
+      cls: "border border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]",
     },
     cancelled: {
       label: "Dibatalkan",
-      cls: "bg-[#F1F5F9] text-[#475569]",
+      cls: "border border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]",
     },
   };
 

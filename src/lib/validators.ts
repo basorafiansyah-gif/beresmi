@@ -23,6 +23,84 @@ export interface ValidatedRequestPayload {
   customer_lng: number;
   customer_district: string;
   notes: string;
+  photo_url: string | null;
+}
+
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const PHOTO_DATA_URL_RE =
+  /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
+
+function validatePhotoDataUrl(
+  raw: unknown
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null || raw === "") {
+    return { ok: true, value: null };
+  }
+  if (typeof raw !== "string") {
+    return { ok: false, error: "Format lampiran foto tidak valid." };
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: true, value: null };
+  }
+  if (trimmed.length > 3_000_000) {
+    return {
+      ok: false,
+      error: "Ukuran foto terlalu besar. Maksimal 2 MB setelah diproses.",
+    };
+  }
+
+  const match = PHOTO_DATA_URL_RE.exec(trimmed);
+  if (!match) {
+    return {
+      ok: false,
+      error: "Format foto harus JPG, PNG, atau WEBP yang valid.",
+    };
+  }
+
+  const mimeSubtype = match[1];
+  const base64Body = match[2];
+  const bytes = Buffer.from(base64Body, "base64");
+
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) {
+    return {
+      ok: false,
+      error: "Ukuran foto tidak valid atau melebihi batas 2 MB.",
+    };
+  }
+
+  const isValidJpeg =
+    mimeSubtype === "jpeg" &&
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff;
+  const isValidPng =
+    mimeSubtype === "png" &&
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a;
+  const isValidWebp =
+    mimeSubtype === "webp" &&
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+    bytes.subarray(8, 12).toString("ascii") === "WEBP";
+
+  if (!isValidJpeg && !isValidPng && !isValidWebp) {
+    return {
+      ok: false,
+      error: "Isi file gambar tidak cocok dengan format JPG, PNG, atau WEBP.",
+    };
+  }
+
+  return { ok: true, value: trimmed };
 }
 
 const REGION_BOUNDS = {
@@ -176,6 +254,11 @@ export function validateServiceRequestPayload(
     };
   }
 
+  const photoCheck = validatePhotoDataUrl(input.photo_url);
+  if (!photoCheck.ok) {
+    return { ok: false, error: photoCheck.error };
+  }
+
   return {
     ok: true,
     data: {
@@ -184,6 +267,7 @@ export function validateServiceRequestPayload(
       customer_lng: customerLng,
       customer_district: customerDistrict,
       notes,
+      photo_url: photoCheck.value,
     },
   };
 }

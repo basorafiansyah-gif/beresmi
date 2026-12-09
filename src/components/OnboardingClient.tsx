@@ -11,7 +11,7 @@ export function OnboardingClient() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
         <span className="inline-flex rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
           Langkah Terakhir Mitra Beresmi
         </span>

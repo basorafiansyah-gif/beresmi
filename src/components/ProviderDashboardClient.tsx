@@ -8,8 +8,11 @@ import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   Loader2,
+  MapPin,
   MessageSquare,
   Power,
   Star,
@@ -55,6 +58,7 @@ export function ProviderDashboardClient({
   const [responding, setResponding] = useState<"accept" | "reject" | null>(
     null
   );
+  const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -122,8 +126,8 @@ export function ProviderDashboardClient({
       setProvider(data.provider);
       setFeedbackMsg(
         data.provider.is_available
-          ? "Status Anda kini Online — siap menerima tawaran order masuk."
-          : "Status Anda kini Offline — tidak menerima order baru."
+          ? "Status Anda kini Online, siap menerima tawaran order masuk."
+          : "Status Anda kini Offline, tidak menerima order baru."
       );
       void pollOffers();
     } catch {
@@ -221,7 +225,7 @@ export function ProviderDashboardClient({
       {provider.status === "suspended" && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEE2E2] p-4 text-[#DC2626]"
+          className="flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEE2E2] p-4 text-[#B91C1C]"
         >
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
@@ -296,54 +300,55 @@ export function ProviderDashboardClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={STATE_TRANSITION}
-            className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#DC2626]"
+            className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C]"
           >
             {errorMsg}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Big Online/Offline Toggle & Metrics */}
+      {/* Asymmetric Operational Control (2 cols) + Performance Summary (1 col) */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: "some" }}
-          transition={STATE_TRANSITION}
-          className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
-        >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
-                {provider.is_available && (
-                  <span className="relative flex h-2.5 w-2.5">
-                    <motion.span
-                      aria-hidden="true"
-                      animate={{ scale: [1, 2.6], opacity: [0.6, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity, ease: "easeOut" }}
-                      className="absolute inline-flex h-full w-full rounded-full bg-[#10B981]"
-                    />
-                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#047857]" />
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 lg:col-span-2">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
+                    {provider.category}
                   </span>
-                )}
-                Status Dispatch
+                  <AvailabilityBadge isAvailable={provider.is_available} />
+                </div>
+                <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+                  {provider.business_name}
+                </h2>
+              </div>
+
+              <span className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F172A] tabular-nums">
+                Tarif: {provider.price_estimate}
               </span>
-              <AvailabilityBadge isAvailable={provider.is_available} />
             </div>
-            <p className="mt-2 text-sm text-[#475569]">
-              {provider.is_available
-                ? "Tawaran order masuk muncul otomatis di halaman ini dalam 60 detik."
-                : "Anda tidak akan menerima lemparan tawaran saat status Offline."}
-            </p>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475569]">
+              <span className="inline-flex items-center gap-1 font-medium text-[#0F172A]">
+                <MapPin className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                Kec. {provider.district}, {provider.city}
+              </span>
+              <span>
+                {provider.is_available
+                  ? "Tawaran order masuk muncul otomatis di layar ini dengan timer 60 detik."
+                  : "Anda tidak akan menerima lemparan tawaran baru saat status Offline."}
+              </span>
+            </div>
           </div>
 
           <motion.button
             type="button"
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.985 }}
             transition={SPRING_TACTILE}
             onClick={toggleAvailability}
             disabled={toggling}
-            className={`mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
+            className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
               provider.is_available
                 ? "bg-[#475569] hover:bg-[#334155]"
                 : "bg-[#047857] hover:bg-[#065F46]"
@@ -363,90 +368,118 @@ export function ProviderDashboardClient({
               </>
             )}
           </motion.button>
-        </motion.section>
+        </section>
 
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: "some" }}
-          transition={{ ...STATE_TRANSITION, delay: 0.04 }}
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
-        >
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
-            <ClipboardCheck className="h-4 w-4 text-[#047857]" />
-            Order Selesai
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#64748B]">
+                <ClipboardCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                Order Selesai
+              </div>
+              <p className="mt-1.5 font-heading text-2xl font-extrabold text-[#0F172A] tabular-nums">
+                {initialStats.completed_count}
+              </p>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#64748B]">
+                <Star className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                Rating Pelanggan
+              </div>
+              {provider.review_count > 0 ? (
+                <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="font-heading text-2xl font-extrabold text-[#0F172A]">
+                    {provider.rating_avg.toFixed(1)}
+                  </span>
+                  <span className="text-xs font-medium text-[#64748B]">
+                    / 5.0 ({provider.review_count} ulasan)
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-1.5">
+                  <span className="font-heading text-base font-bold text-[#0F172A]">
+                    Mitra Baru
+                  </span>
+                  <p className="text-xs text-[#64748B]">Belum ada ulasan masuk</p>
+                </div>
+              )}
+            </div>
           </div>
-          <p className="mt-3 font-heading text-3xl font-extrabold text-[#0F172A] tabular-nums">
-            {initialStats.completed_count}
-          </p>
-          <p className="mt-1 text-xs text-[#475569]">
-            Kategori aktif: <strong>{provider.category}</strong>
-          </p>
-          <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-xs">
-            <span className="text-[#64748B]">Status Moderasi</span>
+
+          <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-xs">
+            <span className="font-medium text-[#64748B]">Status Moderasi</span>
             <AccountStatusBadge status={provider.status} />
           </div>
-        </motion.section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: "some" }}
-          transition={{ ...STATE_TRANSITION, delay: 0.08 }}
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
-        >
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#64748B]">
-            <Star className="h-4 w-4 text-[#F59E0B]" />
-            Rating & Ulasan Pelanggan
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-heading text-3xl font-extrabold text-[#0F172A] tabular-nums">
-              {provider.review_count > 0 ? provider.rating_avg.toFixed(1) : "—"}
-            </span>
-            <span className="text-sm font-medium text-[#64748B] tabular-nums">
-              / 5.0 ({provider.review_count} ulasan)
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-[#475569]">
-            Rating tinggi menjadi tie-breaker prioritas saat jarak sama dekat.
-          </p>
-        </motion.section>
+        </section>
       </div>
 
-      {/* Edit Profile Form */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: "some" }}
-        transition={STATE_TRANSITION}
-        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6"
-      >
-        <h2 className="font-heading text-lg font-bold text-[#0F172A]">
-          Edit Profil & Lokasi Peta
-        </h2>
-        <p className="mt-1 mb-5 text-sm text-[#475569]">
-          Perbarui informasi tarif, deskripsi layanan, atau geser pin lokasi OpenStreetMap Anda.
-        </p>
+      {/* Collapsible Edit Profile & Map Location */}
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+              Profil Layanan & Titik Lokasi Peta
+            </h2>
+            <p className="text-xs text-[#475569]">
+              {provider.business_name} • Kec. {provider.district}, {provider.city} •{" "}
+              <span className="tabular-nums">
+                ({provider.latitude.toFixed(4)}, {provider.longitude.toFixed(4)})
+              </span>
+            </p>
+            <p className="text-xs text-[#64748B]">{provider.description}</p>
+          </div>
 
-        <ProviderForm
-          mode="edit"
-          initialData={provider}
-          onSuccess={(updated) => {
-            setProvider(updated);
-            setFeedbackMsg("Perubahan profil dan titik lokasi berhasil disimpan.");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        />
-      </motion.section>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.98 }}
+            transition={SPRING_TACTILE}
+            aria-expanded={showProfileEditor}
+            onClick={() => setShowProfileEditor((prev) => !prev)}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#D1FAE5] hover:bg-[#ECFDF5] hover:text-[#047857]"
+          >
+            {showProfileEditor ? (
+              <>
+                Tutup Editor Profil
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              </>
+            ) : (
+              <>
+                Ubah Profil & Titik Peta
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </>
+            )}
+          </motion.button>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {showProfileEditor && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={STATE_TRANSITION}
+              className="mt-5 border-t border-[#E2E8F0] pt-5"
+            >
+              <ProviderForm
+                mode="edit"
+                initialData={provider}
+                onSuccess={(updated) => {
+                  setProvider(updated);
+                  setShowProfileEditor(false);
+                  setFeedbackMsg(
+                    "Perubahan profil dan titik lokasi berhasil disimpan."
+                  );
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
 
       {/* Reviews Overview */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: "some" }}
-        transition={STATE_TRANSITION}
-        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6"
-      >
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
         <h2 className="font-heading text-lg font-bold text-[#0F172A]">
           Ulasan Pelanggan ({initialReviews.length})
         </h2>
@@ -478,7 +511,7 @@ export function ProviderDashboardClient({
             ))}
           </div>
         )}
-      </motion.section>
+      </section>
     </div>
   );
 }

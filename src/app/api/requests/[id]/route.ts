@@ -45,7 +45,9 @@ export async function GET(
     }
 
     return NextResponse.json({
-      request: toPublicServiceRequest(detail),
+      request: toPublicServiceRequest(detail, {
+        hideDispatchInternals: user.role === "customer",
+      }),
       server_now: new Date().toISOString(),
     });
   } catch (error) {

@@ -18,23 +18,21 @@ test.describe("Journey 3: Pencarian Jasa Customer & Failover Dispatch", () => {
       .fill("AC kamar bocor dan tidak dingin, butuh teknisi hari ini.");
 
     await customerPage
-      .getByRole("button", { name: /Cari Penyedia Jasa/i })
+      .getByRole("button", { name: /^Pesan Jasa$/i })
       .click();
 
     await expect(customerPage).toHaveURL(/\/request\/req-.*\/matching/);
     await expect(
       customerPage.getByRole("heading", {
-        name: /Mencari Penyedia Jasa Terdekat/i,
+        name: /Menunggu pesanan diterima/i,
       })
     ).toBeVisible();
-    await expect(
-      customerPage.getByText("Kandidat #1", { exact: true })
-    ).toBeVisible();
+    await expect(customerPage.getByText(/Kandidat #1/i)).toHaveCount(0);
 
-    // Batalkan pencarian
+    // Batalkan pesanan
     await customerPage.getByTestId("cancel-search-btn").click();
     await expect(
-      customerPage.getByRole("heading", { name: /Pencarian Dibatalkan/i })
+      customerPage.getByRole("heading", { name: /Pesanan Dibatalkan/i })
     ).toBeVisible();
   });
 
@@ -57,7 +55,7 @@ test.describe("Journey 3: Pencarian Jasa Customer & Failover Dispatch", () => {
       .getByLabel(/Catatan Kebutuhan/i)
       .fill("Tes submit setelah GPS luar wilayah dialihkan ke kecamatan.");
     await customerPage
-      .getByRole("button", { name: /Cari Penyedia Jasa/i })
+      .getByRole("button", { name: /^Pesan Jasa$/i })
       .click();
 
     await expect(customerPage).toHaveURL(/\/request\/req-.*\/matching/);
@@ -77,7 +75,7 @@ test.describe("Journey 3: Pencarian Jasa Customer & Failover Dispatch", () => {
       .fill("Sedot septic tank penuh di area Manggala.");
 
     await customerPage
-      .getByRole("button", { name: /Cari Penyedia Jasa/i })
+      .getByRole("button", { name: /^Pesan Jasa$/i })
       .click();
 
     await expect(customerPage).toHaveURL(/\/request\/req-.*\/matching/);
@@ -95,7 +93,7 @@ test.describe("Journey 3: Pencarian Jasa Customer & Failover Dispatch", () => {
       .getByLabel(/Catatan Kebutuhan/i)
       .fill("Tes network error saat submit.");
     await customerPage
-      .getByRole("button", { name: /Cari Penyedia Jasa/i })
+      .getByRole("button", { name: /^Pesan Jasa$/i })
       .click();
     await expect(
       customerPage.locator('[role="alert"]:not(#__next-route-announcer__)')

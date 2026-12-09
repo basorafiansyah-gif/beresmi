@@ -1,34 +1,28 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { EASE_OUT_EXPO, SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
+import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertCircle,
   ArrowRight,
-  Banknote,
-  CalendarClock,
+  Camera,
   Check,
   ChevronDown,
   Clock,
   Crosshair,
+  ImagePlus,
   Loader2,
   MapPin,
-  MessageSquare,
-  Navigation,
-  Radio,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  Trash2,
   WifiOff,
   X,
-  Zap,
 } from "lucide-react";
 import { CATEGORY_LIST, type ServiceCategory } from "@/lib/categories";
-import { calculateHaversineKm, formatDistanceKm } from "@/lib/geo";
 import {
   CITIES,
   DEFAULT_CITY,
@@ -37,16 +31,16 @@ import {
   getDistrictsForCity,
   type CityName,
 } from "@/lib/locations";
-import type { PublicProviderPreview, ServiceRequestStatus } from "@/lib/types";
+import {
+  processOrderPhotoFile,
+  type ProcessedOrderPhoto,
+} from "@/lib/image-upload";
+import type { ServiceRequestStatus } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useOnlineStatus } from "./PwaProvider";
-import { AvailabilityBadge } from "./StatusBadge";
-import { StarDisplay } from "./StarRating";
 
 interface CustomerHomeClientProps {
   activeRequest: { id: string; status: ServiceRequestStatus } | null;
-  publicProviders?: PublicProviderPreview[];
-  completedCount?: number;
 }
 
 interface QuickFilterItem {
@@ -95,38 +89,7 @@ const QUICK_FILTERS: QuickFilterItem[] = [
   },
 ];
 
-const TRUST_ITEMS = [
-  {
-    id: "dispatch-60s",
-    icon: Clock,
-    title: "Respon 60 Detik",
-    tag: "3 Kandidat Otomatis",
-    summary:
-      "Permintaan dilempar ke hingga 3 mitra terdekat secara bergiliran (60 detik/kandidat, total maks 3 menit).",
-  },
-  {
-    id: "transparent",
-    icon: Banknote,
-    title: "Tanpa Komisi App",
-    tag: "Bayar Langsung",
-    summary:
-      "Estimasi tarif terbuka sejak awal. Pembayaran disepakati langsung dengan penyedia jasa di luar aplikasi.",
-  },
-  {
-    id: "direct-chat",
-    icon: ShieldCheck,
-    title: "Chat & Peta Live",
-    tag: "Koordinasi Aman",
-    summary:
-      "Begitu mitra menerima, Anda otomatis masuk ke In-App Chat lengkap dengan titik OpenStreetMap & rating ulasan.",
-  },
-] as const;
-
-export function CustomerHomeClient({
-  activeRequest,
-  publicProviders = [],
-  completedCount = 0,
-}: CustomerHomeClientProps) {
+export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
   const router = useRouter();
   const { user } = useAuth();
   const isOnline = useOnlineStatus();
@@ -137,10 +100,6 @@ export function CustomerHomeClient({
     CATEGORY_LIST[1].name
   );
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTrustId, setActiveTrustId] =
-    useState<(typeof TRUST_ITEMS)[number]["id"]>("dispatch-60s");
-  const [showAllCategoryProviders, setShowAllCategoryProviders] =
-    useState(false);
 
   const [locationMode, setLocationMode] = useState<"gps" | "manual">("manual");
   const [gpsStatus, setGpsStatus] = useState<
@@ -153,6 +112,10 @@ export function CustomerHomeClient({
   const [lng, setLng] = useState<number>(defaultCoords.longitude);
 
   const [notes, setNotes] = useState<string>("");
+  const [photo, setPhoto] = useState<ProcessedOrderPhoto | null>(null);
+  const [processingPhoto, setProcessingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [conflictRequestId, setConflictRequestId] = useState<string | null>(
@@ -163,6 +126,7 @@ export function CustomerHomeClient({
   );
 
   const notesRef = useRef<HTMLTextAreaElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const locationSectionRef = useRef<HTMLDivElement | null>(null);
   const formSectionRef = useRef<HTMLFormElement | null>(null);
 
@@ -251,84 +215,19 @@ export function CustomerHomeClient({
       ? `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`
       : `Kec. ${selectedDistrict}, ${selectedCity}`;
 
-  const onlineProvidersCount = useMemo(
-    () => publicProviders.filter((p) => p.is_available).length,
-    [publicProviders]
-  );
-
-  const avgPlatformRating = useMemo(() => {
-    const rated = publicProviders.filter((p) => p.review_count > 0);
-    if (rated.length === 0) return 4.9;
-    const totalScore = rated.reduce(
-      (sum, p) => sum + p.rating_avg * p.review_count,
-      0
-    );
-    const totalReviews = rated.reduce((sum, p) => sum + p.review_count, 0);
-    return totalReviews > 0 ? totalScore / totalReviews : 4.9;
-  }, [publicProviders]);
-
-  const nearestProviders = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const withDistance = publicProviders.map((prov) => ({
-      ...prov,
-      distanceKm: calculateHaversineKm(lat, lng, prov.latitude, prov.longitude),
-    }));
-
-    const filtered = withDistance.filter((prov) => {
-      if (q) {
-        return (
-          prov.business_name.toLowerCase().includes(q) ||
-          prov.category.toLowerCase().includes(q) ||
-          prov.description.toLowerCase().includes(q) ||
-          prov.district.toLowerCase().includes(q) ||
-          prov.city.toLowerCase().includes(q)
-        );
-      }
-      if (!showAllCategoryProviders) {
-        return prov.category === selectedCategory;
-      }
-      return true;
-    });
-
-    filtered.sort((a, b) => {
-      if (a.is_available !== b.is_available) {
-        return a.is_available ? -1 : 1;
-      }
-      if (Math.abs(a.distanceKm - b.distanceKm) > 0.05) {
-        return a.distanceKm - b.distanceKm;
-      }
-      return b.rating_avg - a.rating_avg;
-    });
-
-    return filtered.slice(0, 4);
-  }, [
-    publicProviders,
-    lat,
-    lng,
-    searchQuery,
-    selectedCategory,
-    showAllCategoryProviders,
-  ]);
-
   function handleQuickFilterSelect(item: QuickFilterItem) {
     setSelectedCategory(item.category);
-    setShowAllCategoryProviders(false);
     setSearchQuery("");
-    if (!notes.trim()) {
+    const isUsingPreviousTemplate = QUICK_FILTERS.some(
+      (q) => q.sampleNote === notes
+    );
+    if (!notes.trim() || isUsingPreviousTemplate) {
       setNotes(item.sampleNote);
     }
-    setQuickSelectNotice(`Kategori ${item.category} aktif. Silakan cek detail & kirim pencarian.`);
-    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function handleQuickPickCategoryFromCard(category: ServiceCategory, providerName: string) {
-    setSelectedCategory(category);
-    setShowAllCategoryProviders(false);
     setQuickSelectNotice(
-      `Siap mencari di kategori ${category} (termasuk sekitar ${providerName}).`
+      `Kategori ${item.category} aktif. Lengkapi detail keluhan dan lampirkan foto bila perlu.`
     );
-    notesRef.current?.focus();
-    notesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function handleSearchChange(val: string) {
@@ -343,7 +242,37 @@ export function CustomerHomeClient({
     );
     if (matchedCategory) {
       setSelectedCategory(matchedCategory.name);
-      setShowAllCategoryProviders(false);
+    }
+  }
+
+  async function handlePhotoFile(file: File | null | undefined) {
+    if (!file) return;
+    setProcessingPhoto(true);
+    setPhotoError(null);
+    const result = await processOrderPhotoFile(file);
+    setProcessingPhoto(false);
+
+    if (!result.ok) {
+      setPhotoError(result.error);
+      if (photoInputRef.current) {
+        photoInputRef.current.value = "";
+      }
+      return;
+    }
+
+    setPhoto(result.photo);
+  }
+
+  function handlePhotoInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    void handlePhotoFile(file);
+  }
+
+  function handleRemovePhoto() {
+    setPhoto(null);
+    setPhotoError(null);
+    if (photoInputRef.current) {
+      photoInputRef.current.value = "";
     }
   }
 
@@ -354,7 +283,7 @@ export function CustomerHomeClient({
 
     if (!isOnline) {
       setErrorMsg(
-        "Koneksi internet terputus. Aktifkan internet untuk mencari penyedia jasa."
+        "Koneksi internet terputus. Aktifkan internet untuk mengirim pesanan jasa."
       );
       return;
     }
@@ -368,6 +297,11 @@ export function CustomerHomeClient({
       setErrorMsg(
         "Anda sedang masuk sebagai non-customer. Silakan masuk dengan akun Customer untuk memesan jasa."
       );
+      return;
+    }
+
+    if (processingPhoto) {
+      setErrorMsg("Foto masih diproses. Tunggu sebentar sebelum mengirim pesanan.");
       return;
     }
 
@@ -388,6 +322,7 @@ export function CustomerHomeClient({
           customer_lng: lng,
           customer_district: locationLabel,
           notes: trimmedNotes,
+          photo_url: photo?.dataUrl ?? null,
         }),
       });
 
@@ -401,7 +336,7 @@ export function CustomerHomeClient({
         if (data.active_request_id) {
           setConflictRequestId(data.active_request_id);
         }
-        setErrorMsg(data.error ?? "Gagal memulai pencarian penyedia jasa.");
+        setErrorMsg(data.error ?? "Gagal mengirim pesanan jasa.");
         return;
       }
 
@@ -414,26 +349,27 @@ export function CustomerHomeClient({
   }
 
   const districtOptions = getDistrictsForCity(selectedCity);
-  const activeTrustItem =
-    TRUST_ITEMS.find((t) => t.id === activeTrustId) ?? TRUST_ITEMS[0];
+  const isTemplateNote = QUICK_FILTERS.some((q) => q.sampleNote === notes);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto min-w-0 max-w-5xl space-y-5">
       {/* Active Request Resume Banner */}
       {activeRequest && (
-        <section className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D1FAE5] bg-[#ECFDF5] p-4 shadow-sm sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#047857] text-white">
-              <Radio className="h-5 w-5" aria-hidden="true" />
+              <Clock className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
               <p className="font-heading text-sm font-bold text-[#0F172A]">
                 {activeRequest.status === "searching"
-                  ? "Pencarian penyedia jasa sedang berlangsung"
+                  ? "Pesanan Anda sedang menunggu konfirmasi penyedia jasa"
                   : "Anda memiliki layanan aktif di ruang chat"}
               </p>
               <p className="text-xs text-[#475569]">
-                Lanjutkan memantau status pencocokan atau percakapan Anda.
+                {activeRequest.status === "searching"
+                  ? "Buka layar tunggu untuk memantau status pesanan Anda."
+                  : "Lanjutkan percakapan dan koordinasi di ruang chat."}
               </p>
             </div>
           </div>
@@ -446,68 +382,127 @@ export function CustomerHomeClient({
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#065F46]"
           >
             Lanjutkan Sekarang
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </section>
       )}
 
-      {/* Top Interactive Location & Search Bar */}
-      <section
-        aria-label="Kontrol lokasi cepat dan pencarian layanan"
-        className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:p-5"
-      >
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <button
-            type="button"
-            onClick={() =>
-              locationSectionRef.current?.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-              })
-            }
-            className="group inline-flex min-h-[44px] items-center gap-2.5 self-start rounded-xl border border-[#D1FAE5] bg-[#ECFDF5] px-3.5 py-2 text-left transition-colors hover:bg-[#D1FAE5]/60"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#047857] text-white">
-              <MapPin className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#047857]">
-                Wilayah Pencarian Aktif
-              </span>
-              <span className="flex items-center gap-1 text-xs font-bold text-[#0F172A] sm:text-sm">
-                <span className="truncate">{locationLabel}</span>
-                <ChevronDown
-                  className="h-3.5 w-3.5 shrink-0 text-[#047857] transition-transform group-hover:translate-y-0.5"
-                  aria-hidden="true"
-                />
-              </span>
-            </span>
-          </button>
+      {/* Operational Hero */}
+      <section className="rounded-2xl bg-[#047857] p-5 text-white sm:p-7">
+        <div className="max-w-3xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#065F46] px-3 py-1 text-xs font-semibold text-white">
+            Layanan Jasa Lokal • Makassar, Maros & Gowa
+          </span>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#D1FAE5] bg-[#F0FDF4] px-3 py-1.5 text-xs font-semibold text-[#047857] tabular-nums">
-              <span className="relative flex h-2 w-2">
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ scale: [1, 2.3], opacity: [0.75, 0] }}
-                  transition={{
-                    duration: 1.5,
-                    repeat: Infinity,
-                    ease: "easeOut",
-                  }}
-                  className="absolute inline-flex h-full w-full rounded-full bg-[#10B981]"
-                />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#047857]" />
-              </span>
-              {onlineProvidersCount > 0
-                ? `${onlineProvidersCount} Mitra Online Siap`
-                : "Siap Dispatch Real-Time"}
-            </span>
+          <h1 className="mt-3.5 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            Panggil Tukang & Teknisi Terdekat di Makassar, Maros, dan Gowa
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-white/90 sm:text-base">
+            Pilih kategori layanan, tentukan titik lokasi, jelaskan keluhan Anda, dan lampirkan foto kondisi pada formulir di bawah agar penyedia jasa langsung memahami kebutuhan di lapangan.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_TACTILE}
+              onClick={() => {
+                formSectionRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                });
+                setTimeout(() => notesRef.current?.focus(), 350);
+              }}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-[#047857] transition-colors hover:bg-[#ECFDF5]"
+            >
+              Mulai Pesan Jasa
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_TACTILE}
+              onClick={() =>
+                locationSectionRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                })
+              }
+              className="inline-flex min-h-[48px] max-w-full items-center justify-center gap-2 rounded-xl border border-white/30 bg-[#065F46] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#065F46]/80"
+            >
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">Atur Lokasi ({locationLabel})</span>
+            </motion.button>
           </div>
         </div>
 
-        {/* Responsive Search Input + Quick Filter Pills */}
-        <div className="mt-3.5 space-y-2.5">
+        {/* Provider quick entry hint if logged in as provider */}
+        {user?.role === "provider" && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]">
+            <span className="font-semibold">
+              Anda masuk sebagai Penyedia Jasa ({user.full_name}).
+            </span>
+            <Link
+              href={
+                user.has_provider_profile
+                  ? "/provider/dashboard"
+                  : "/onboarding/provider"
+              }
+              className="font-bold text-[#92400E] underline"
+            >
+              Buka Dashboard Mitra
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {/* Main Order Form */}
+      <form
+        id="dispatch-form"
+        ref={formSectionRef}
+        onSubmit={handleSubmit}
+        className="min-w-0 scroll-mt-24 space-y-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
+      >
+        {/* Unified Location Pill, Quick Category Search & Quick Filters */}
+        <div
+          aria-label="Kontrol lokasi cepat dan filter kategori"
+          className="space-y-3 border-b border-[#E2E8F0] pb-5"
+        >
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={() =>
+                locationSectionRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                })
+              }
+              className="group inline-flex min-h-[44px] max-w-full items-center gap-2.5 self-start rounded-xl border border-[#D1FAE5] bg-[#ECFDF5] px-3.5 py-2 text-left transition-colors hover:bg-[#D1FAE5]/60"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#047857] text-white">
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-[#047857]">
+                  Lokasi Layanan
+                </span>
+                <span className="flex items-center gap-1 text-xs font-bold text-[#0F172A] sm:text-sm">
+                  <span className="truncate">{locationLabel}</span>
+                  <ChevronDown
+                    className="h-3.5 w-3.5 shrink-0 text-[#047857] transition-transform group-hover:translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
+              </span>
+            </button>
+
+            <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#D1FAE5] bg-[#F0FDF4] px-3 py-1.5 text-xs font-semibold text-[#047857] sm:self-auto">
+              <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
+              Wilayah Makassar, Maros & Gowa
+            </span>
+          </div>
+
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
@@ -517,8 +512,8 @@ export function CustomerHomeClient({
               type="search"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Cari keluhan atau jasa cepat (mis. cuci AC, pipa bocor, vermak, motor mogok)..."
-              aria-label="Cari layanan cepat atau teknisi"
+              placeholder="Cari kategori jasa (mis. cuci AC, pipa bocor, vermak, motor mogok)..."
+              aria-label="Cari kategori layanan"
               className="min-h-[46px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2.5 pl-10 pr-10 text-sm text-[#0F172A] placeholder:text-[#64748B] transition-colors focus:border-[#047857] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
             />
             {searchQuery && (
@@ -526,7 +521,7 @@ export function CustomerHomeClient({
                 type="button"
                 onClick={() => setSearchQuery("")}
                 aria-label="Hapus kata pencarian"
-                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#E2E8F0]/60 hover:text-[#0F172A]"
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#E2E8F0]/60 hover:text-[#0F172A]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -534,11 +529,11 @@ export function CustomerHomeClient({
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-            <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+            <span className="shrink-0 text-xs font-semibold text-[#64748B]">
               Cepat:
             </span>
             {QUICK_FILTERS.map((item) => {
-              const isSelected = selectedCategory === item.category && !showAllCategoryProviders;
+              const isSelected = selectedCategory === item.category;
               return (
                 <motion.button
                   key={item.id}
@@ -546,7 +541,7 @@ export function CustomerHomeClient({
                   whileTap={{ scale: 0.96 }}
                   transition={SPRING_TACTILE}
                   onClick={() => handleQuickFilterSelect(item)}
-                  className={`relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     isSelected
                       ? "border-[#047857] bg-[#ECFDF5] text-[#047857]"
                       : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#D1FAE5] hover:bg-[#F0FDF4]"
@@ -564,244 +559,7 @@ export function CustomerHomeClient({
             })}
           </div>
         </div>
-      </section>
 
-      {/* Modern Interactive Hero Card */}
-      <motion.section
-        initial={{ opacity: 0, y: 20, scale: 0.99 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.48, ease: EASE_OUT_EXPO }}
-        whileHover={{ y: -2 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#047857] via-[#05684C] to-[#065F46] p-5 text-white shadow-lg shadow-[#047857]/15 sm:p-8"
-      >
-        {/* Ambient Decorative Glows */}
-        <motion.span
-          aria-hidden="true"
-          animate={{ scale: [1, 1.14, 1], opacity: [0.14, 0.24, 0.14] }}
-          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#34D399]"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-20 -left-12 h-48 w-48 rounded-full bg-[#EA580C]/20 blur-2xl"
-        />
-
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <div className="inline-flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                <span className="relative flex h-2 w-2">
-                  <motion.span
-                    aria-hidden="true"
-                    animate={{ scale: [1, 2.3], opacity: [0.8, 0] }}
-                    transition={{
-                      duration: 1.4,
-                      repeat: Infinity,
-                      ease: "easeOut",
-                    }}
-                    className="absolute inline-flex h-full w-full rounded-full bg-[#F59E0B]"
-                  />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#F59E0B]" />
-                </span>
-                Dispatch Real-Time • 3 Kandidat × 60 Detik
-              </span>
-
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EA580C] px-2.5 py-1 text-[11px] font-bold text-white">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                ★ {avgPlatformRating.toFixed(1)} Rating Mitra
-              </span>
-            </div>
-
-            <h1 className="mt-3.5 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Panggil Tukang & Teknisi Terdekat di Makassar, Maros, dan Gowa
-            </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-white/85 sm:text-base">
-              Pilih kategori jasa, tentukan titik lokasi, lalu sistem menghubungkan Anda otomatis ke mitra terdekat yang Online dalam hitungan detik.
-            </p>
-
-            {/* Primary & Secondary Quick CTAs */}
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                transition={SPRING_TACTILE}
-                onClick={() => {
-                  formSectionRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                  });
-                  setTimeout(() => notesRef.current?.focus(), 350);
-                }}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-[#047857] shadow-sm transition-colors hover:bg-[#ECFDF5]"
-              >
-                <Zap className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
-                Mulai Panggil Terdekat
-              </motion.button>
-
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                transition={SPRING_TACTILE}
-                onClick={() =>
-                  locationSectionRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center",
-                  })
-                }
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-              >
-                <CalendarClock className="h-4 w-4" aria-hidden="true" />
-                Atur Lokasi & Detail
-              </motion.button>
-            </div>
-          </div>
-
-          {/* Concise Live Flow / Social Proof Mini-Card */}
-          <div className="grid shrink-0 grid-cols-3 gap-2.5 sm:gap-3 lg:w-[320px] lg:grid-cols-1">
-            {[
-              {
-                icon: Search,
-                title: "1. Pilih Jasa",
-                desc: "6 kategori lokal baku",
-              },
-              {
-                icon: Radio,
-                title: "2. Dicocokkan",
-                desc: "3 mitra × 60 detik",
-              },
-              {
-                icon: MessageSquare,
-                title: "3. Chat Langsung",
-                desc:
-                  completedCount > 0
-                    ? `${completedCount}+ order selesai`
-                    : "Sepakati di luar app",
-              },
-            ].map((step, i) => (
-              <motion.div
-                key={step.title}
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{
-                  duration: 0.35,
-                  ease: EASE_OUT_EXPO,
-                  delay: 0.16 + i * 0.08,
-                }}
-                className="flex flex-col items-start gap-2 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm lg:flex-row lg:items-center lg:gap-3"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#047857]">
-                  <step.icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white sm:text-sm">
-                    {step.title}
-                  </p>
-                  <p className="text-[11px] text-white/80">{step.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-
-        {/* Provider quick entry hint if logged in as provider */}
-        {user?.role === "provider" && (
-          <div className="relative mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]">
-            <span className="font-semibold">
-              Anda masuk sebagai Penyedia Jasa ({user.full_name}).
-            </span>
-            <Link
-              href={
-                user.has_provider_profile
-                  ? "/provider/dashboard"
-                  : "/onboarding/provider"
-              }
-              className="font-bold text-[#B45309] underline"
-            >
-              Buka Dashboard Mitra →
-            </Link>
-          </div>
-        )}
-      </motion.section>
-
-      {/* Interactive Trust / Value Strip */}
-      <section
-        aria-label="Keunggulan layanan Beresmi"
-        className="rounded-2xl border border-[#D1FAE5] bg-[#FBFDFC] p-3 shadow-sm sm:p-4"
-      >
-        <div className="grid grid-cols-3 gap-2">
-          {TRUST_ITEMS.map((item) => {
-            const active = activeTrustId === item.id;
-            const Icon = item.icon;
-            return (
-              <motion.button
-                key={item.id}
-                type="button"
-                whileTap={{ scale: 0.98 }}
-                onMouseEnter={() => setActiveTrustId(item.id)}
-                onClick={() => setActiveTrustId(item.id)}
-                className={`relative flex min-h-[56px] flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition-colors sm:flex-row sm:items-center sm:gap-3 sm:px-3.5 sm:py-2.5 ${
-                  active
-                    ? "border-[#047857] text-[#047857]"
-                    : "border-transparent bg-white/80 text-[#475569] hover:border-[#D1FAE5] hover:bg-white"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="trust-pill-indicator"
-                    transition={SPRING_TACTILE}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[11px] bg-[#ECFDF5]"
-                  />
-                )}
-                <span
-                  className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    active
-                      ? "bg-[#047857] text-white"
-                      : "bg-[#F1F5F9] text-[#475569]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="relative z-10 min-w-0">
-                  <span className="block text-xs font-bold text-[#0F172A] sm:text-sm">
-                    {item.title}
-                  </span>
-                  <span className="hidden text-[11px] font-medium text-[#64748B] sm:block">
-                    {item.tag}
-                  </span>
-                </span>
-              </motion.button>
-            );
-          })}
-        </div>
-
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={activeTrustItem.id}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-            className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#D1FAE5] bg-white px-3.5 py-2.5 text-xs text-[#475569]"
-          >
-            <span className="rounded-full bg-[#FFEDD5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#C2410C]">
-              {activeTrustItem.tag}
-            </span>
-            <span>{activeTrustItem.summary}</span>
-          </motion.div>
-        </AnimatePresence>
-      </section>
-
-      {/* Main Dispatch Form */}
-      <motion.form
-        id="dispatch-form"
-        ref={formSectionRef}
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ ...STATE_TRANSITION, delay: 0.05 }}
-        onSubmit={handleSubmit}
-        className="scroll-mt-24 space-y-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6"
-      >
         {/* Step 1: 6 Categories */}
         <div id="kategori-jasa" className="scroll-mt-24">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -810,10 +568,10 @@ export function CustomerHomeClient({
                 1. Pilih Kategori Jasa
               </h2>
               <p className="mt-0.5 text-xs text-[#64748B]">
-                Tepat 6 kategori layanan lokal tersedia untuk dispatch instan.
+                Pilih salah satu dari 6 kategori layanan sesuai kebutuhan Anda.
               </p>
             </div>
-            <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#047857]">
+            <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-bold text-[#047857]">
               Terpilih: {selectedCategory}
             </span>
           </div>
@@ -823,7 +581,7 @@ export function CustomerHomeClient({
             role="radiogroup"
             aria-label="Pilih kategori jasa"
           >
-            {CATEGORY_LIST.map((cat, index) => {
+            {CATEGORY_LIST.map((cat) => {
               const active = selectedCategory === cat.name;
               return (
                 <motion.button
@@ -831,20 +589,15 @@ export function CustomerHomeClient({
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: "some" }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ ...SPRING_TACTILE, delay: index * 0.03 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={SPRING_TACTILE}
                   onClick={() => {
                     setSelectedCategory(cat.name);
-                    setShowAllCategoryProviders(false);
                     setQuickSelectNotice(null);
                   }}
                   className={`relative flex min-h-[96px] flex-col items-start gap-2.5 overflow-hidden rounded-2xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2 sm:min-h-[88px] sm:flex-row sm:gap-3 sm:p-4 ${
                     active
-                      ? "border-[#047857] text-[#0F172A] shadow-sm shadow-[#047857]/10"
+                      ? "border-[#047857] text-[#0F172A]"
                       : "border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#047857]/50 hover:bg-[#FBFDFC]"
                   }`}
                 >
@@ -859,7 +612,7 @@ export function CustomerHomeClient({
                   <span
                     className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors sm:h-11 sm:w-11 ${
                       active
-                        ? "border-[#A7F3D0] bg-white shadow-xs"
+                        ? "border-[#A7F3D0] bg-white"
                         : "border-[#E2E8F0] bg-[#F8FAFC]"
                     }`}
                   >
@@ -876,8 +629,8 @@ export function CustomerHomeClient({
                       {cat.name}
                     </span>
                     <span
-                      className={`mt-0.5 line-clamp-2 block text-[11px] leading-relaxed sm:text-xs ${
-                        active ? "text-[#065F46]" : "text-[#64748B]"
+                      className={`mt-0.5 line-clamp-2 block text-xs leading-relaxed ${
+                        active ? "text-[#065F46]" : "text-[#475569]"
                       }`}
                     >
                       {cat.shortDesc}
@@ -905,92 +658,6 @@ export function CustomerHomeClient({
           </div>
         </div>
 
-        {/* Interactive Nearest Providers Recommendations */}
-        {publicProviders.length > 0 && (
-          <div className="border-t border-[#E2E8F0] pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="font-heading text-sm font-bold text-[#0F172A]">
-                  Mitra Terdekat {searchQuery.trim() ? `untuk "${searchQuery.trim()}"` : `• ${showAllCategoryProviders ? "Semua Kategori" : selectedCategory}`}
-                </h3>
-                <p className="text-xs text-[#64748B]">
-                  Jarak dihitung langsung dari titik Anda; dispatch tetap memilih otomatis 3 kandidat Online terdekat.
-                </p>
-              </div>
-              {!searchQuery.trim() && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllCategoryProviders((prev) => !prev)}
-                  className="inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#475569] transition-colors hover:border-[#D1FAE5] hover:bg-[#ECFDF5] hover:text-[#047857]"
-                >
-                  {showAllCategoryProviders
-                    ? `Filter: ${selectedCategory}`
-                    : "Lihat Semua Kategori"}
-                </button>
-              )}
-            </div>
-
-            {nearestProviders.length === 0 ? (
-              <div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs text-[#64748B]">
-                Belum ada pratinjau mitra pada filter ini — Anda tetap dapat mencoba pencarian real-time di bawah.
-              </div>
-            ) : (
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {nearestProviders.map((prov) => (
-                  <motion.div
-                    key={prov.id}
-                    whileHover={{ y: -3 }}
-                    transition={SPRING_TACTILE}
-                    className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[#E2E8F0] bg-[#FBFDFC] p-3.5 transition-shadow hover:border-[#D1FAE5] hover:shadow-md hover:shadow-[#047857]/5"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
-                          {prov.category}
-                        </span>
-                        <AvailabilityBadge isAvailable={prov.is_available} />
-                      </div>
-                      <h4 className="font-heading text-sm font-bold text-[#0F172A]">
-                        {prov.business_name}
-                      </h4>
-                      <p className="line-clamp-1 text-xs text-[#475569]">
-                        {prov.description}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0]/80 pt-2.5 text-xs">
-                      <div className="flex items-center gap-2.5 tabular-nums">
-                        <span className="inline-flex items-center gap-1 font-bold text-[#047857]">
-                          <Navigation className="h-3 w-3" aria-hidden="true" />
-                          {formatDistanceKm(prov.distanceKm)}
-                        </span>
-                        <StarDisplay
-                          rating={prov.rating_avg}
-                          count={prov.review_count}
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleQuickPickCategoryFromCard(
-                            prov.category,
-                            prov.business_name
-                          )
-                        }
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-xs font-bold text-[#047857] transition-colors hover:bg-[#047857] hover:text-white"
-                      >
-                        Pesan Ini
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Step 2: Location (GPS or Makassar/Maros/Gowa District Fallback) */}
         <div
           id="lokasi-anda"
@@ -1003,7 +670,7 @@ export function CustomerHomeClient({
                 2. Lokasi Anda
               </h2>
               <p className="mt-0.5 text-xs text-[#64748B]">
-                Digunakan untuk mencari penyedia jasa terdekat via rumus Haversine.
+                Digunakan untuk menentukan lokasi pengerjaan di Makassar, Maros, atau Gowa.
               </p>
             </div>
 
@@ -1075,7 +742,7 @@ export function CustomerHomeClient({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={STATE_TRANSITION}
-                className="mt-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-xs font-medium text-[#B45309]"
+                className="mt-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-xs font-medium text-[#92400E]"
               >
                 GPS terdeteksi di luar wilayah operasional Makassar, Maros, & Gowa. Lokasi otomatis dialihkan ke titik acuan kecamatan.
               </motion.p>
@@ -1129,19 +796,33 @@ export function CustomerHomeClient({
 
         {/* Step 3: Request Notes */}
         <div className="border-t border-[#E2E8F0] pt-5">
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
             <label
               htmlFor="req-notes"
               className="font-heading text-base font-bold text-[#0F172A]"
             >
               3. Catatan Kebutuhan
             </label>
-            <span className="text-xs text-[#64748B] tabular-nums">
-              {notes.length}/500
-            </span>
+            <div className="flex items-center gap-3">
+              {isTemplateNote && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotes("");
+                    notesRef.current?.focus();
+                  }}
+                  className="text-xs font-semibold text-[#047857] underline hover:text-[#065F46]"
+                >
+                  Kosongkan contoh
+                </button>
+              )}
+              <span className="text-xs text-[#64748B] tabular-nums">
+                {notes.length}/500
+              </span>
+            </div>
           </div>
           {quickSelectNotice && (
-            <p className="mb-2 rounded-lg border border-[#D1FAE5] bg-[#F0FDF4] px-3 py-1.5 text-xs font-medium text-[#047857]">
+            <p className="mb-2 rounded-lg border border-[#D1FAE5] bg-[#F0FDF4] px-3 py-1.5 text-xs font-medium text-[#065F46]">
               {quickSelectNotice}
             </p>
           )}
@@ -1159,6 +840,122 @@ export function CustomerHomeClient({
           />
         </div>
 
+        {/* Step 4: Optional Customer Condition Photo Upload & Preview */}
+        <div className="border-t border-[#E2E8F0] pt-5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="req-photo"
+                className="font-heading text-base font-bold text-[#0F172A]"
+              >
+                4. Unggah Foto Kondisi (Opsional)
+              </label>
+              <p className="mt-0.5 text-xs text-[#64748B]">
+                Kirim foto kerusakan atau area kerja (JPG, PNG, WEBP, maksimal 5 MB).
+              </p>
+            </div>
+            {photo && (
+              <span className="rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-bold text-[#047857] tabular-nums">
+                Terlampir ({photo.sizeLabel})
+              </span>
+            )}
+          </div>
+
+          <input
+            id="req-photo"
+            ref={photoInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoInputChange}
+            className="sr-only"
+          />
+
+          {processingPhoto ? (
+            <div className="flex min-h-[96px] items-center justify-center gap-2 rounded-2xl border border-[#D1FAE5] bg-[#F0FDF4] p-4 text-sm font-semibold text-[#047857]">
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              Memeriksa dan menyiapkan foto...
+            </div>
+          ) : photo ? (
+            <div className="overflow-hidden rounded-2xl border border-[#D1FAE5] bg-[#F8FAFC] p-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white sm:w-52 sm:shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.dataUrl}
+                    alt={`Preview lampiran foto: ${photo.fileName}`}
+                    className="h-40 w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <div>
+                    <p className="truncate text-sm font-bold text-[#0F172A]">
+                      {photo.fileName}
+                    </p>
+                    <p className="text-xs text-[#475569] tabular-nums">
+                      Ukuran siap kirim: {photo.sizeLabel}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#047857] hover:bg-[#ECFDF5] hover:text-[#047857]"
+                    >
+                      <Camera className="h-4 w-4" aria-hidden="true" />
+                      Ganti Foto
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemovePhoto}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-2 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA]/70"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      Hapus Foto
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                void handlePhotoFile(e.dataTransfer.files?.[0]);
+              }}
+              className="flex min-h-[96px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center transition-colors hover:border-[#047857] hover:bg-[#ECFDF5]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D1FAE5] bg-white text-[#047857]">
+                <ImagePlus className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-sm font-bold text-[#0F172A]">
+                Pilih atau seret foto kondisi ke sini
+              </span>
+              <span className="text-xs text-[#64748B]">
+                Belum ada foto dipilih • Format JPG, PNG, WEBP (maks. 5 MB)
+              </span>
+            </button>
+          )}
+
+          <AnimatePresence initial={false}>
+            {photoError && (
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={STATE_TRANSITION}
+                className="mt-2.5 flex items-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{photoError}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
         <AnimatePresence initial={false}>
           {errorMsg && (
             <motion.div
@@ -1167,7 +964,7 @@ export function CustomerHomeClient({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={STATE_TRANSITION}
-              className="flex flex-col justify-between gap-2 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#DC2626] sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-2 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C] sm:flex-row sm:items-center"
             >
               <div className="flex items-center gap-2">
                 {isOnline ? (
@@ -1182,7 +979,7 @@ export function CustomerHomeClient({
                   href={`/request/${conflictRequestId}/matching`}
                   className="shrink-0 font-bold underline"
                 >
-                  Lihat Pesanan Aktif →
+                  Lihat Pesanan Aktif
                 </Link>
               )}
             </motion.div>
@@ -1193,27 +990,27 @@ export function CustomerHomeClient({
           type="submit"
           whileTap={{ scale: 0.985 }}
           transition={SPRING_TACTILE}
-          disabled={submitting || !isOnline}
-          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-3 text-base font-bold text-white shadow-md shadow-[#047857]/20 transition-colors hover:bg-[#065F46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2 disabled:opacity-60"
+          disabled={submitting || processingPhoto || !isOnline}
+          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#065F46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {submitting ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />
-              Memulai Pencarian Real-Time...
+              Mengirim Pesanan...
             </>
           ) : !user ? (
             <>
               <Search className="h-5 w-5" />
-              Masuk & Cari Penyedia Jasa
+              Masuk & Pesan Jasa
             </>
           ) : (
             <>
               <Search className="h-5 w-5" />
-              Cari Penyedia Jasa
+              Pesan Jasa
             </>
           )}
         </motion.button>
-      </motion.form>
+      </form>
     </div>
   );
 }

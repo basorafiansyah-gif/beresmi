@@ -33,11 +33,33 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
+    if (!("serviceWorker" in navigator)) return;
+
+    if (process.env.NODE_ENV === "production") {
       navigator.serviceWorker
         .register("/sw.js")
         .catch((err) => console.warn("Service worker registration failed:", err));
+      return;
     }
+
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) =>
+        Promise.all(registrations.map((reg) => reg.unregister()))
+      )
+      .then(() => {
+        if (!("caches" in window)) return;
+        return caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((key) => key.startsWith("beresmi-pwa-"))
+                .map((key) => caches.delete(key))
+            )
+          );
+      })
+      .catch(() => undefined);
   }, []);
 
   return (

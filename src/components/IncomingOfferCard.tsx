@@ -24,6 +24,7 @@ export function IncomingOfferCard({
   onReject,
 }: IncomingOfferCardProps) {
   const isUrgent = offerSecRemaining > 0 && offerSecRemaining <= 15;
+  const offerRatio = Math.max(0, Math.min(1, offerSecRemaining / 60));
 
   return (
     <motion.section
@@ -34,12 +35,12 @@ export function IncomingOfferCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -12, scale: 0.985 }}
       transition={SPRING_CARD}
-      className="rounded-2xl border-2 border-[#047857] bg-white p-5 shadow-lg shadow-[#047857]/10 sm:p-6"
+      className="rounded-2xl border-2 border-[#047857] bg-white p-5 shadow-md shadow-[#047857]/10 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D1FAE5] bg-[#ECFDF5] text-[#047857]">
-            <BellRing className="h-5 w-5 animate-bounce" aria-hidden="true" />
+            <BellRing className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <span className="text-xs font-bold uppercase tracking-wide text-[#047857]">
@@ -52,21 +53,21 @@ export function IncomingOfferCard({
         </div>
 
         <div
-          className={`rounded-xl border px-3.5 py-2 text-center ${
+          className={`min-w-[116px] rounded-xl border px-3.5 py-2 text-center ${
             isUrgent
               ? "border-[#FECACA] bg-[#FEE2E2]"
               : "border-[#FED7AA] bg-[#FFF7ED]"
           }`}
         >
           <span
-            className={`flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-wide ${
-              isUrgent ? "text-[#DC2626]" : "text-[#C2410C]"
+            className={`flex items-center justify-center gap-1.5 text-xs font-bold ${
+              isUrgent ? "text-[#B91C1C]" : "text-[#C2410C]"
             }`}
           >
             {isUrgent && (
               <motion.span
                 aria-hidden="true"
-                animate={{ opacity: [0.35, 1, 0.35], scale: [0.9, 1.2, 0.9] }}
+                animate={{ opacity: [0.35, 1, 0.35] }}
                 transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
                 className="h-2 w-2 rounded-full bg-[#DC2626]"
               />
@@ -75,12 +76,27 @@ export function IncomingOfferCard({
           </span>
           <span
             className={`font-heading text-2xl font-extrabold tabular-nums ${
-              isUrgent ? "text-[#DC2626]" : "text-[#EA580C]"
+              isUrgent ? "text-[#B91C1C]" : "text-[#C2410C]"
             }`}
           >
             {formatCountdownMMSS(offerSecRemaining)}
           </span>
         </div>
+      </div>
+
+      {/* 60-Second GPU Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]"
+      >
+        <motion.div
+          style={{ transformOrigin: "left" }}
+          animate={{ scaleX: offerRatio }}
+          transition={{ duration: 0.4, ease: "linear" }}
+          className={`h-full w-full ${
+            isUrgent ? "bg-[#DC2626]" : "bg-[#047857]"
+          }`}
+        />
       </div>
 
       <div className="mt-4 grid gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:grid-cols-3">
@@ -115,9 +131,24 @@ export function IncomingOfferCard({
           </span>
           <p className="mt-1 text-sm text-[#0F172A]">{offer.notes}</p>
         </div>
+        {offer.photo_url && (
+          <div className="border-t border-[#E2E8F0] pt-3 sm:col-span-3">
+            <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
+              Foto Kondisi dari Customer
+            </span>
+            <div className="mt-2 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={offer.photo_url}
+                alt={`Foto kondisi dari ${offer.customer_name}`}
+                className="max-h-60 w-full object-contain"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <motion.button
           type="button"
           data-testid="reject-offer-btn"
@@ -125,7 +156,7 @@ export function IncomingOfferCard({
           transition={SPRING_TACTILE}
           onClick={onReject}
           disabled={responding !== null || offerSecRemaining <= 0}
-          className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-5 py-3 text-base font-bold text-[#DC2626] transition-colors hover:bg-[#FECACA] disabled:opacity-60"
+          className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-bold text-[#B91C1C] transition-colors hover:bg-[#FECACA]/70 disabled:opacity-60 sm:text-base"
         >
           {responding === "reject" ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -142,7 +173,7 @@ export function IncomingOfferCard({
           transition={SPRING_TACTILE}
           onClick={onAccept}
           disabled={responding !== null || offerSecRemaining <= 0}
-          className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-3 text-base font-bold text-white shadow-sm shadow-[#047857]/20 transition-colors hover:bg-[#065F46] disabled:opacity-60"
+          className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46] disabled:opacity-60 sm:text-base"
         >
           {responding === "accept" ? (
             <Loader2 className="h-5 w-5 animate-spin" />

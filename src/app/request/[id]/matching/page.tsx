@@ -67,7 +67,9 @@ export default async function MatchingPage({
 
   return (
     <LiveMatchingClient
-      initialRequest={toPublicServiceRequest(detail)}
+      initialRequest={toPublicServiceRequest(detail, {
+        hideDispatchInternals: user.role === "customer",
+      })}
       initialServerNow={new Date().toISOString()}
     />
   );

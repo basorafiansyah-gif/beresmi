@@ -71,7 +71,7 @@ function RegisterFormInner() {
 
   return (
     <div className="mx-auto max-w-md py-4">
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
         <div className="mb-5">
           <h1 className="font-heading text-2xl font-bold text-[#0F172A]">
             Daftar Akun Beresmi
@@ -84,7 +84,7 @@ function RegisterFormInner() {
         {errorMsg && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3.5 py-2.5 text-sm font-medium text-[#DC2626]"
+            className="mb-4 rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
           >
             {errorMsg}
           </div>

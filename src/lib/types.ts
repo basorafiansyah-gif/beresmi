@@ -88,6 +88,7 @@ export interface ServiceRequestItem {
   customer_lng: number;
   customer_district: string;
   notes: string;
+  photo_url?: string | null;
   status: ServiceRequestStatus;
   matched_provider_id: string | null;
   search_expires_at: string;
@@ -128,6 +129,7 @@ export interface IncomingOffer {
   customer_lat: number;
   customer_lng: number;
   notes: string;
+  photo_url?: string | null;
   created_at: string;
 }
 

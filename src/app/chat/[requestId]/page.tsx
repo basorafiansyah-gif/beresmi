@@ -92,7 +92,9 @@ export default async function ChatRoomPage({
 
   return (
     <ChatRoomClient
-      initialRequest={toPublicServiceRequest(detail)}
+      initialRequest={toPublicServiceRequest(detail, {
+        hideDispatchInternals: isCustomer,
+      })}
       initialMessages={messages}
       isCustomer={isCustomer}
       isReadOnlyAdmin={isAdmin && !isCustomer && !isMatchedProvider}

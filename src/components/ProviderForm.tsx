@@ -155,7 +155,7 @@ export function ProviderForm({
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#DC2626]"
+          className="rounded-xl border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]"
         >
           {errorMsg}
         </div>

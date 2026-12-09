@@ -26,7 +26,7 @@ test.describe("Journey 4: Siklus Order Lengkap (Reject -> Accept -> Chat -> Sele
       .fill("Cuci 2 AC split kamar utama dan ruang tamu.");
 
     await customerPage
-      .getByRole("button", { name: /Cari Penyedia Jasa/i })
+      .getByRole("button", { name: /^Pesan Jasa$/i })
       .click();
     await expect(customerPage).toHaveURL(/\/request\/req-.*\/matching/);
     const requestId = customerPage.url().match(/\/request\/([^/]+)\/matching/)?.[1];
@@ -87,7 +87,7 @@ test.describe("Journey 4: Siklus Order Lengkap (Reject -> Accept -> Chat -> Sele
 
     // 8. Customer melihat status selesai (read-only chat) dan mengirim ulasan bintang 5
     await expect(
-      customerPage.getByText(/Layanan Selesai — Beri Rating & Ulasan/i)
+      customerPage.getByText(/Layanan Selesai[:\s-]+Beri Rating & Ulasan/i)
     ).toBeVisible({ timeout: 10_000 });
 
     // Validasi komentar hanya spasi

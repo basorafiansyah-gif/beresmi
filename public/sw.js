@@ -1,4 +1,4 @@
-const CACHE_NAME = "beresmi-pwa-v4";
+const CACHE_NAME = "beresmi-pwa-v5";
 const STATIC_ASSETS = [
   "/",
   "/offline",
@@ -86,10 +86,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets
+  // Static assets: only cache hashed immutable Next.js assets (never unhashed dev chunks)
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          const cacheControl = response.headers.get("cache-control") || "";
+          if (response.ok && cacheControl.includes("immutable")) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
   if (
     url.pathname.startsWith("/icons/") ||
-    url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/manifest.json"
   ) {
     event.respondWith(
