@@ -24,6 +24,15 @@ interface AdminProviderRow {
   rating_avg: number;
   review_count: number;
   updated_at: string;
+  phone?: string;
+  experience_years?: number;
+  service_area_note?: string;
+  id_card_photo_url?: string | null;
+  portfolio_photo_url?: string | null;
+  rejection_reason?: string | null;
+  submitted_at?: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
   owner_email: string;
   owner_name: string;
   completed_count: number;
@@ -45,7 +54,14 @@ export async function listAllProvidersForAdmin(): Promise<
       (SELECT COUNT(*) FROM service_requests sr WHERE sr.matched_provider_id = pp.id AND sr.status = 'completed') AS completed_count
     FROM provider_profiles pp
     JOIN users u ON u.id = pp.user_id
-    ORDER BY pp.updated_at DESC`
+    ORDER BY
+      CASE pp.status
+        WHEN 'pending' THEN 0
+        WHEN 'rejected' THEN 1
+        WHEN 'suspended' THEN 2
+        ELSE 3
+      END,
+      pp.updated_at DESC`
   );
 
   return rows.map((row) => ({
@@ -64,6 +80,21 @@ export async function listAllProvidersForAdmin(): Promise<
     rating_avg: Number(row.rating_avg),
     review_count: Number(row.review_count),
     updated_at: String(row.updated_at),
+    phone: String(row.phone ?? ""),
+    experience_years: Number(row.experience_years ?? 0),
+    service_area_note: String(row.service_area_note ?? ""),
+    id_card_photo_url: row.id_card_photo_url
+      ? String(row.id_card_photo_url)
+      : null,
+    portfolio_photo_url: row.portfolio_photo_url
+      ? String(row.portfolio_photo_url)
+      : null,
+    rejection_reason: row.rejection_reason
+      ? String(row.rejection_reason)
+      : null,
+    submitted_at: String(row.submitted_at || row.updated_at),
+    reviewed_at: row.reviewed_at ? String(row.reviewed_at) : null,
+    reviewed_by: row.reviewed_by ? String(row.reviewed_by) : null,
     owner_email: String(row.owner_email),
     owner_name: String(row.owner_name),
     completed_count: Number(row.completed_count),

@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logServerError, parseJsonObject, verifySameOrigin } from "@/lib/request";
+import { isAdminRole } from "@/lib/types";
 
 export async function PATCH(
   request: Request,
@@ -23,9 +24,9 @@ export async function PATCH(
         { status: 401 }
       );
     }
-    if (user.role !== "superadmin") {
+    if (!isAdminRole(user.role)) {
       return NextResponse.json(
-        { error: "Akses ditolak. Khusus Superadmin." },
+        { error: "Akses ditolak. Khusus Admin Beresmi." },
         { status: 403 }
       );
     }

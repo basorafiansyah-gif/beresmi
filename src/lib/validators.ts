@@ -15,6 +15,11 @@ export interface ValidatedProviderPayload {
   district: string;
   latitude: number;
   longitude: number;
+  phone: string;
+  experience_years: number;
+  service_area_note: string;
+  id_card_photo_url: string | null;
+  portfolio_photo_url: string | null;
 }
 
 export interface ValidatedRequestPayload {
@@ -129,6 +134,14 @@ export function validateProviderPayload(
   const district = String(input.district ?? "").trim();
   const latitude = parseStrictNumber(input.latitude);
   const longitude = parseStrictNumber(input.longitude);
+  const phone = String(input.phone ?? "").trim();
+  const rawExperience =
+    input.experience_years === undefined ||
+    input.experience_years === null ||
+    input.experience_years === ""
+      ? 0
+      : parseStrictNumber(input.experience_years);
+  const serviceAreaNote = String(input.service_area_note ?? "").trim();
 
   if (businessName.length < 3 || businessName.length > 120) {
     return {
@@ -144,6 +157,25 @@ export function validateProviderPayload(
     };
   }
 
+  if (phone && !/^[0-9+\-\s()]{8,20}$/.test(phone)) {
+    return {
+      ok: false,
+      error:
+        "Format nomor telepon/WhatsApp tidak valid (gunakan 8–20 digit angka).",
+    };
+  }
+
+  if (
+    !Number.isFinite(rawExperience) ||
+    rawExperience < 0 ||
+    rawExperience > 60
+  ) {
+    return {
+      ok: false,
+      error: "Pengalaman kerja harus berupa angka 0 hingga 60 tahun.",
+    };
+  }
+
   if (priceEstimate.length < 3 || priceEstimate.length > 100) {
     return {
       ok: false,
@@ -155,6 +187,13 @@ export function validateProviderPayload(
     return {
       ok: false,
       error: "Deskripsi layanan minimal 10 karakter (maks. 1000 karakter).",
+    };
+  }
+
+  if (serviceAreaNote.length > 300) {
+    return {
+      ok: false,
+      error: "Catatan area layanan maksimal 300 karakter.",
     };
   }
 
@@ -190,6 +229,22 @@ export function validateProviderPayload(
     };
   }
 
+  const idCardCheck = validatePhotoDataUrl(input.id_card_photo_url);
+  if (!idCardCheck.ok) {
+    return {
+      ok: false,
+      error: `Foto identitas: ${idCardCheck.error}`,
+    };
+  }
+
+  const portfolioCheck = validatePhotoDataUrl(input.portfolio_photo_url);
+  if (!portfolioCheck.ok) {
+    return {
+      ok: false,
+      error: `Foto peralatan/portofolio: ${portfolioCheck.error}`,
+    };
+  }
+
   return {
     ok: true,
     data: {
@@ -201,6 +256,11 @@ export function validateProviderPayload(
       district: matchedDistrict.name,
       latitude,
       longitude,
+      phone,
+      experience_years: Math.round(rawExperience),
+      service_area_note: serviceAreaNote,
+      id_card_photo_url: idCardCheck.value,
+      portfolio_photo_url: portfolioCheck.value,
     },
   };
 }

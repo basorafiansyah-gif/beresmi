@@ -34,6 +34,15 @@ interface ProviderRow {
   rating_avg: number;
   review_count: number;
   updated_at: string;
+  phone?: string;
+  experience_years?: number;
+  service_area_note?: string;
+  id_card_photo_url?: string | null;
+  portfolio_photo_url?: string | null;
+  rejection_reason?: string | null;
+  submitted_at?: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
 }
 
 function mapProviderRow(row: ProviderRow): ProviderProfile {
@@ -53,6 +62,21 @@ function mapProviderRow(row: ProviderRow): ProviderProfile {
     rating_avg: Number(row.rating_avg),
     review_count: Number(row.review_count),
     updated_at: String(row.updated_at),
+    phone: String(row.phone ?? ""),
+    experience_years: Number(row.experience_years ?? 0),
+    service_area_note: String(row.service_area_note ?? ""),
+    id_card_photo_url: row.id_card_photo_url
+      ? String(row.id_card_photo_url)
+      : null,
+    portfolio_photo_url: row.portfolio_photo_url
+      ? String(row.portfolio_photo_url)
+      : null,
+    rejection_reason: row.rejection_reason
+      ? String(row.rejection_reason)
+      : null,
+    submitted_at: String(row.submitted_at || row.updated_at),
+    reviewed_at: row.reviewed_at ? String(row.reviewed_at) : null,
+    reviewed_by: row.reviewed_by ? String(row.reviewed_by) : null,
   };
 }
 

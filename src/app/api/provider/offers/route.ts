@@ -35,6 +35,7 @@ export async function GET() {
       active_request_id: activeRequestId,
       is_available: provider.is_available,
       status: provider.status,
+      rejection_reason: provider.rejection_reason,
       server_now: new Date().toISOString(),
     });
   } catch (error) {

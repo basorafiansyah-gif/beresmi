@@ -108,6 +108,16 @@ export async function PATCH(request: Request) {
       typeof body.is_available === "boolean" &&
       Object.keys(body).length === 1
     ) {
+      if (body.is_available && existing.status !== "active") {
+        const reasonText =
+          existing.status === "pending"
+            ? "Pendaftaran Anda masih menunggu persetujuan Admin sebelum bisa Online."
+            : existing.status === "rejected"
+              ? "Pendaftaran Anda ditolak. Perbaiki data profil dan ajukan ulang untuk verifikasi Admin."
+              : "Akun Anda sedang ditangguhkan oleh Admin sehingga tidak dapat diaktifkan Online.";
+        return NextResponse.json({ error: reasonText }, { status: 403 });
+      }
+
       await db.execute(
         "UPDATE provider_profiles SET is_available = ?, updated_at = ? WHERE id = ?",
         [body.is_available ? 1 : 0, updatedAt, existing.id]
@@ -117,22 +127,49 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ provider: updated });
     }
 
-    const validation = validateProviderPayload(body);
+    const validation = validateProviderPayload({
+      ...body,
+      id_card_photo_url:
+        body.id_card_photo_url !== undefined
+          ? body.id_card_photo_url
+          : existing.id_card_photo_url,
+      portfolio_photo_url:
+        body.portfolio_photo_url !== undefined
+          ? body.portfolio_photo_url
+          : existing.portfolio_photo_url,
+      phone: body.phone !== undefined ? body.phone : existing.phone,
+      experience_years:
+        body.experience_years !== undefined
+          ? body.experience_years
+          : existing.experience_years,
+      service_area_note:
+        body.service_area_note !== undefined
+          ? body.service_area_note
+          : existing.service_area_note,
+    });
     if (!validation.ok) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
     const d = validation.data;
+    const shouldResubmit =
+      existing.status === "rejected" && body.resubmit !== false;
+    const nextStatus = shouldResubmit ? "pending" : existing.status;
     const isAvailable =
-      typeof body.is_available === "boolean"
-        ? body.is_available
-        : existing.is_available;
+      nextStatus !== "active"
+        ? false
+        : typeof body.is_available === "boolean"
+          ? body.is_available
+          : existing.is_available;
 
     await db.execute(
       `UPDATE provider_profiles
        SET category = ?, business_name = ?, description = ?, price_estimate = ?,
            city = ?, district = ?, latitude = ?, longitude = ?,
-           is_available = ?, updated_at = ?
+           is_available = ?, status = ?, updated_at = ?,
+           phone = ?, experience_years = ?, service_area_note = ?,
+           id_card_photo_url = ?, portfolio_photo_url = ?,
+           rejection_reason = ?, submitted_at = ?
        WHERE id = ?`,
       [
         d.category,
@@ -144,7 +181,15 @@ export async function PATCH(request: Request) {
         d.latitude,
         d.longitude,
         isAvailable ? 1 : 0,
+        nextStatus,
         updatedAt,
+        d.phone,
+        d.experience_years,
+        d.service_area_note,
+        d.id_card_photo_url,
+        d.portfolio_photo_url,
+        shouldResubmit ? null : existing.rejection_reason,
+        shouldResubmit ? updatedAt : existing.submitted_at,
         existing.id,
       ]
     );

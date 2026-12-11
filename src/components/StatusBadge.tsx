@@ -1,11 +1,20 @@
 import React from "react";
-import type { ServiceRequestStatus } from "@/lib/types";
+import {
+  CheckCircle2,
+  Clock,
+  ShieldAlert,
+  XCircle,
+} from "lucide-react";
+import type { ProviderStatus, ServiceRequestStatus } from "@/lib/types";
 
 export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
   if (isAvailable) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
-        <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
+        <span
+          className="h-2 w-2 rounded-full bg-[#10B981]"
+          aria-hidden="true"
+        />
         Online
       </span>
     );
@@ -13,26 +22,43 @@ export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#475569]">
-      <span className="h-2 w-2 rounded-full bg-[#64748B]" aria-hidden="true" />
+      <span
+        className="h-2 w-2 rounded-full bg-[#64748B]"
+        aria-hidden="true"
+      />
       Offline
     </span>
   );
 }
 
-export function AccountStatusBadge({
-  status,
-}: {
-  status: "active" | "suspended";
-}) {
+export function AccountStatusBadge({ status }: { status: ProviderStatus }) {
   if (status === "active") {
     return (
-      <span className="inline-flex items-center rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         Aktif
       </span>
     );
   }
+  if (status === "pending") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#92400E]">
+        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        Menunggu Verifikasi
+      </span>
+    );
+  }
+  if (status === "rejected") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]">
+        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+        Ditolak
+      </span>
+    );
+  }
   return (
-    <span className="inline-flex items-center rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]">
+    <span className="inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]">
+      <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
       Ditangguhkan
     </span>
   );

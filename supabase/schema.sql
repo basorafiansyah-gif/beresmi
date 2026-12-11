@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('customer', 'provider', 'superadmin')),
+  role TEXT NOT NULL CHECK (role IN ('customer', 'provider', 'admin', 'superadmin')),
   token_version INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
@@ -30,11 +30,20 @@ CREATE TABLE IF NOT EXISTS provider_profiles (
   district TEXT NOT NULL,
   latitude DOUBLE PRECISION NOT NULL,
   longitude DOUBLE PRECISION NOT NULL,
-  is_available INTEGER NOT NULL DEFAULT 1,
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+  is_available INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'rejected', 'suspended')),
   rating_avg DOUBLE PRECISION NOT NULL DEFAULT 0,
   review_count INTEGER NOT NULL DEFAULT 0,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  experience_years INTEGER NOT NULL DEFAULT 0,
+  service_area_note TEXT NOT NULL DEFAULT '',
+  id_card_photo_url TEXT,
+  portfolio_photo_url TEXT,
+  rejection_reason TEXT,
+  submitted_at TEXT NOT NULL DEFAULT '',
+  reviewed_at TEXT,
+  reviewed_by TEXT
 );
 
 CREATE TABLE IF NOT EXISTS service_requests (
@@ -52,6 +61,7 @@ CREATE TABLE IF NOT EXISTS service_requests (
   customer_lng DOUBLE PRECISION NOT NULL,
   customer_district TEXT NOT NULL,
   notes TEXT NOT NULL,
+  photo_url TEXT,
   status TEXT NOT NULL CHECK (status IN (
     'searching',
     'accepted',
@@ -108,6 +118,7 @@ CREATE TABLE IF NOT EXISTS provider_reports (
 );
 
 CREATE INDEX IF NOT EXISTS idx_provider_dispatch ON provider_profiles(category, status, is_available);
+CREATE INDEX IF NOT EXISTS idx_provider_status_submitted ON provider_profiles(status, submitted_at DESC);
 CREATE INDEX IF NOT EXISTS idx_requests_status ON service_requests(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_requests_customer ON service_requests(customer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_requests_provider ON service_requests(matched_provider_id, status);
@@ -116,3 +127,12 @@ CREATE INDEX IF NOT EXISTS idx_attempts_request ON dispatch_attempts(request_id,
 CREATE INDEX IF NOT EXISTS idx_messages_request ON messages(request_id, created_at ASC);
 CREATE INDEX IF NOT EXISTS idx_reviews_provider ON reviews(provider_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reports_resolved ON provider_reports(is_resolved, created_at DESC);
+
+-- Lindungi seluruh tabel publik dari akses langsung PostgREST (anon/authenticated)
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE provider_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE service_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dispatch_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE provider_reports ENABLE ROW LEVEL SECURITY;

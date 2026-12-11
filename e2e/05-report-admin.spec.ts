@@ -31,8 +31,9 @@ test.describe("Journey 5: Pelaporan & Panel Moderasi Superadmin", () => {
     await expect(adminPage.getByTestId("admin-readonly-banner")).toBeVisible();
     await expect(adminPage.getByTestId("mark-completed-btn")).toHaveCount(0);
 
-    // 3. Superadmin membuka /admin, melihat laporan baru, men-suspend provider & menandai laporan selesai
+    // 3. Admin membuka /admin, berpindah ke tab Laporan Profil, men-suspend provider & menandai laporan selesai
     await adminPage.goto("/admin");
+    await adminPage.getByRole("tab", { name: /Laporan Profil/i }).click();
     await expect(
       adminPage.getByText("Tarif di lapangan berbeda dari estimasi awal E2E.")
     ).toBeVisible();
@@ -72,6 +73,7 @@ test.describe("Journey 5: Pelaporan & Panel Moderasi Superadmin", () => {
 
     // Network error saat admin mencoba moderasi
     await adminPage.goto("/admin");
+    await adminPage.getByRole("tab", { name: /Laporan Profil/i }).click();
     await adminPage.route("**/api/admin/reports/*", (route) => route.abort());
     await adminPage
       .getByRole("button", { name: /Tandai Selesai/i })

@@ -7,17 +7,28 @@ import { AnimatePresence, motion } from "framer-motion";
 import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  Clock,
   Loader2,
   MapPin,
   MessageSquare,
+  Phone,
   Power,
+  RefreshCw,
+  ShieldCheck,
   Star,
+  XCircle,
 } from "lucide-react";
-import type { IncomingOffer, ProviderProfile, ReviewItem } from "@/lib/types";
+import type {
+  IncomingOffer,
+  ProviderProfile,
+  ProviderStatus,
+  ReviewItem,
+} from "@/lib/types";
 import { AccountStatusBadge, AvailabilityBadge } from "./StatusBadge";
 import { IncomingOfferCard } from "./IncomingOfferCard";
 import { ProviderForm } from "./ProviderForm";
@@ -58,7 +69,9 @@ export function ProviderDashboardClient({
   const [responding, setResponding] = useState<"accept" | "reject" | null>(
     null
   );
-  const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const [showProfileEditor, setShowProfileEditor] = useState(
+    initialProvider.status === "rejected"
+  );
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -70,7 +83,8 @@ export function ProviderDashboardClient({
         offer: IncomingOffer | null;
         active_request_id: string | null;
         is_available: boolean;
-        status: "active" | "suspended";
+        status: ProviderStatus;
+        rejection_reason?: string | null;
         server_now: string;
       };
       if (data.server_now) {
@@ -78,20 +92,32 @@ export function ProviderDashboardClient({
       }
       setOffer(data.offer);
       setActiveRequestId(data.active_request_id);
-      setProvider((prev) => ({
-        ...prev,
-        is_available: data.is_available,
-        status: data.status,
-      }));
+      setProvider((prev) => {
+        if (prev.status === "pending" && data.status === "active") {
+          setFeedbackMsg(
+            "Selamat! Pendaftaran Anda telah disetujui Admin Beresmi dan akun kini aktif."
+          );
+        }
+        return {
+          ...prev,
+          is_available: data.is_available,
+          status: data.status,
+          rejection_reason:
+            data.rejection_reason !== undefined
+              ? data.rejection_reason
+              : prev.rejection_reason,
+        };
+      });
     } catch {
       // Transient polling error
     }
   }, []);
 
   useEffect(() => {
+    const pollIntervalMs = provider.status === "active" ? 1500 : 4000;
     const pollTimer = setInterval(() => {
       void pollOffers();
-    }, 1500);
+    }, pollIntervalMs);
 
     const tickTimer = setInterval(() => {
       setNowMs(Date.now());
@@ -101,9 +127,10 @@ export function ProviderDashboardClient({
       clearInterval(pollTimer);
       clearInterval(tickTimer);
     };
-  }, [pollOffers]);
+  }, [pollOffers, provider.status]);
 
   async function toggleAvailability() {
+    if (provider.status !== "active") return;
     const nextValue = !provider.is_available;
     setToggling(true);
     setErrorMsg(null);
@@ -179,7 +206,9 @@ export function ProviderDashboardClient({
       if (!res.ok) {
         setErrorMsg(data.error ?? "Gagal menolak tawaran.");
       } else {
-        setFeedbackMsg("Tawaran ditolak dan otomatis diteruskan ke kandidat lain.");
+        setFeedbackMsg(
+          "Tawaran ditolak dan otomatis diteruskan ke kandidat lain."
+        );
       }
       setOffer(null);
       void pollOffers();
@@ -202,27 +231,169 @@ export function ProviderDashboardClient({
     return () => clearTimeout(t);
   }, [offer, offerSecRemaining, pollOffers]);
 
+  const isPending = provider.status === "pending";
+  const isRejected = provider.status === "rejected";
+  const isSuspended = provider.status === "suspended";
+  const isActive = provider.status === "active";
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-[#0F172A]">
-            Dashboard Mitra Beresmi
-          </h1>
-          <p className="mt-0.5 text-sm text-[#475569]">
-            Pantau tawaran order real-time, atur status Online/Offline, dan perbarui lokasi layanan Anda.
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-heading text-2xl font-extrabold text-[#0F172A]">
+              Dashboard Mitra Beresmi
+            </h1>
+            <AccountStatusBadge status={provider.status} />
+          </div>
+          <p className="mt-1 text-sm text-[#475569]">
+            {isPending
+              ? "Pendaftaran penyedia jasa Anda sedang dalam antrean verifikasi Admin Beresmi."
+              : isRejected
+                ? "Pendaftaran Anda memerlukan perbaikan sebelum dapat diaktifkan."
+                : "Pantau tawaran order real-time, atur status Online/Offline, dan perbarui profil layanan Anda."}
           </p>
         </div>
 
-        <Link
-          href="/history"
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#ECFDF5]"
-        >
-          Riwayat Order
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {!isActive && (
+            <button
+              type="button"
+              onClick={() => void pollOffers()}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5] px-4 py-2 text-xs font-bold text-[#047857] transition-colors hover:bg-[#D1FAE5]/70"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Cek Status Verifikasi
+            </button>
+          )}
+          <Link
+            href="/history"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#ECFDF5]"
+          >
+            Riwayat Order
+          </Link>
+        </div>
       </div>
 
-      {provider.status === "suspended" && (
+      {/* Pending Verification Tracker */}
+      {isPending && (
+        <section
+          data-testid="provider-pending-banner"
+          className="rounded-2xl border border-[#FDE68A] bg-white p-5 sm:p-6"
+        >
+          <div className="flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-5 sm:flex-row sm:items-start">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E]">
+                <Clock className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+                  Pendaftaran Menunggu Persetujuan Admin
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm text-[#475569]">
+                  Terima kasih telah melengkapi profil <strong>{provider.business_name}</strong>. Tim Admin sedang memeriksa data dan lokasi usaha Anda. Halaman ini akan otomatis terbuka begitu pendaftaran disetujui.
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-bold text-[#92400E]">
+              Dalam Peninjauan
+            </span>
+          </div>
+
+          <ol className="mt-5 grid gap-3 sm:grid-cols-4">
+            {[
+              { label: "Akun Dibuat", state: "done" as const },
+              { label: "Profil & Peta Dikirim", state: "done" as const },
+              { label: "Verifikasi Admin", state: "current" as const },
+              { label: "Aktif & Siap Online", state: "upcoming" as const },
+            ].map((item, index) => (
+              <li
+                key={item.label}
+                className={`flex items-center gap-2.5 rounded-xl border p-3 text-xs font-semibold ${
+                  item.state === "done"
+                    ? "border-[#D1FAE5] bg-[#ECFDF5] text-[#047857]"
+                    : item.state === "current"
+                      ? "border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]"
+                      : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]"
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold tabular-nums ${
+                    item.state === "done"
+                      ? "bg-[#047857] text-white"
+                      : item.state === "current"
+                        ? "bg-[#EA580C] text-white"
+                        : "border border-[#CBD5E1] bg-white text-[#64748B]"
+                  }`}
+                >
+                  {item.state === "done" ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span>{item.label}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs text-[#475569]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+              <ShieldCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              Kategori: {provider.category}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+              Kec. {provider.district}, {provider.city}
+            </span>
+            {provider.phone && (
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Phone className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                {provider.phone}
+              </span>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Rejected Registration Banner */}
+      {isRejected && (
+        <section
+          role="alert"
+          data-testid="provider-rejected-banner"
+          className="rounded-2xl border border-[#FECACA] bg-[#FEE2E2] p-5 text-[#B91C1C]"
+        >
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+            <div className="flex items-start gap-3">
+              <XCircle className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
+              <div>
+                <h2 className="font-heading text-base font-bold">
+                  Pendaftaran Penyedia Jasa Ditolak oleh Admin
+                </h2>
+                <p className="mt-1 text-sm text-[#7F1D1D]">
+                  <strong>Catatan Admin:</strong>{" "}
+                  {provider.rejection_reason ||
+                    "Mohon lengkapi kembali data profil, estimasi tarif, dan titik lokasi usaha Anda."}
+                </p>
+                <p className="mt-1.5 text-xs text-[#991B1B]">
+                  Perbaiki informasi profil di bawah ini lalu klik{" "}
+                  <strong>Simpan Perbaikan & Ajukan Ulang Verifikasi</strong>.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowProfileEditor(true)}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-[#B91C1C] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#991B1B]"
+            >
+              Perbaiki Data Sekarang
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Suspended Banner */}
+      {isSuspended && (
         <div
           role="alert"
           className="flex items-start gap-3 rounded-2xl border border-[#FECACA] bg-[#FEE2E2] p-4 text-[#B91C1C]"
@@ -233,7 +404,7 @@ export function ProviderDashboardClient({
               Akun Jasa Sedang Ditangguhkan
             </h2>
             <p className="mt-0.5 text-xs">
-              Profil Anda saat ini tidak dapat menerima dispatch pesanan baru berdasarkan hasil moderasi Superadmin.
+              Profil Anda saat ini tidak dapat menerima dispatch pesanan baru berdasarkan hasil moderasi Admin Beresmi.
             </p>
           </div>
         </div>
@@ -264,7 +435,7 @@ export function ProviderDashboardClient({
 
       {/* Real-Time Incoming Offer Card */}
       <AnimatePresence mode="wait">
-        {offer && (
+        {offer && isActive && (
           <IncomingOfferCard
             key={offer.attempt_id}
             offer={offer}
@@ -331,33 +502,49 @@ export function ProviderDashboardClient({
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475569]">
               <span className="inline-flex items-center gap-1 font-medium text-[#0F172A]">
-                <MapPin className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                <MapPin
+                  className="h-3.5 w-3.5 text-[#047857]"
+                  aria-hidden="true"
+                />
                 Kec. {provider.district}, {provider.city}
               </span>
               <span>
-                {provider.is_available
-                  ? "Tawaran order masuk muncul otomatis di layar ini dengan timer 60 detik."
-                  : "Anda tidak akan menerima lemparan tawaran baru saat status Offline."}
+                {!isActive
+                  ? "Tombol Online aktif setelah akun disetujui dan berstatus Aktif."
+                  : provider.is_available
+                    ? "Tawaran order masuk muncul otomatis di layar ini dengan timer 60 detik."
+                    : "Anda tidak akan menerima lemparan tawaran baru saat status Offline."}
               </span>
             </div>
           </div>
 
           <motion.button
             type="button"
-            whileTap={{ scale: 0.985 }}
+            whileTap={isActive ? { scale: 0.985 } : undefined}
             transition={SPRING_TACTILE}
             onClick={toggleAvailability}
-            disabled={toggling}
-            className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-60 ${
-              provider.is_available
-                ? "bg-[#475569] hover:bg-[#334155]"
-                : "bg-[#047857] hover:bg-[#065F46]"
+            disabled={toggling || !isActive}
+            className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:opacity-50 ${
+              !isActive
+                ? "bg-[#64748B]"
+                : provider.is_available
+                  ? "bg-[#475569] hover:bg-[#334155]"
+                  : "bg-[#047857] hover:bg-[#065F46]"
             }`}
           >
             {toggling ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Memperbarui...
+              </>
+            ) : !isActive ? (
+              <>
+                <Clock className="h-4 w-4" />
+                {isPending
+                  ? "Menunggu Persetujuan Admin"
+                  : isRejected
+                    ? "Perbaiki Data untuk Mengaktifkan"
+                    : "Akun Ditangguhkan"}
               </>
             ) : (
               <>
@@ -374,7 +561,10 @@ export function ProviderDashboardClient({
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#64748B]">
-                <ClipboardCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                <ClipboardCheck
+                  className="h-4 w-4 text-[#047857]"
+                  aria-hidden="true"
+                />
                 Order Selesai
               </div>
               <p className="mt-1.5 font-heading text-2xl font-extrabold text-[#0F172A] tabular-nums">
@@ -384,7 +574,10 @@ export function ProviderDashboardClient({
 
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#64748B]">
-                <Star className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                <Star
+                  className="h-4 w-4 text-[#F59E0B]"
+                  aria-hidden="true"
+                />
                 Rating Pelanggan
               </div>
               {provider.review_count > 0 ? (
@@ -401,14 +594,16 @@ export function ProviderDashboardClient({
                   <span className="font-heading text-base font-bold text-[#0F172A]">
                     Mitra Baru
                   </span>
-                  <p className="text-xs text-[#64748B]">Belum ada ulasan masuk</p>
+                  <p className="text-xs text-[#64748B]">
+                    Belum ada ulasan masuk
+                  </p>
                 </div>
               )}
             </div>
           </div>
 
           <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-xs">
-            <span className="font-medium text-[#64748B]">Status Moderasi</span>
+            <span className="font-medium text-[#64748B]">Status Akun</span>
             <AccountStatusBadge status={provider.status} />
           </div>
         </section>
@@ -419,10 +614,13 @@ export function ProviderDashboardClient({
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <h2 className="font-heading text-lg font-bold text-[#0F172A]">
-              Profil Layanan & Titik Lokasi Peta
+              {isRejected
+                ? "Perbaiki Data & Ajukan Ulang Pendaftaran"
+                : "Profil Layanan & Titik Lokasi Peta"}
             </h2>
             <p className="text-xs text-[#475569]">
-              {provider.business_name} • Kec. {provider.district}, {provider.city} •{" "}
+              {provider.business_name} • Kec. {provider.district},{" "}
+              {provider.city} •{" "}
               <span className="tabular-nums">
                 ({provider.latitude.toFixed(4)}, {provider.longitude.toFixed(4)})
               </span>
@@ -464,11 +662,14 @@ export function ProviderDashboardClient({
               <ProviderForm
                 mode="edit"
                 initialData={provider}
+                resubmitOnSave={isRejected}
                 onSuccess={(updated) => {
                   setProvider(updated);
                   setShowProfileEditor(false);
                   setFeedbackMsg(
-                    "Perubahan profil dan titik lokasi berhasil disimpan."
+                    isRejected
+                      ? "Perbaikan profil dikirim ulang. Pendaftaran Anda kini menunggu verifikasi Admin."
+                      : "Perubahan profil dan titik lokasi berhasil disimpan."
                   );
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}

@@ -1,7 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import { Crosshair, Loader2, MapPin, Save } from "lucide-react";
+import React, { useRef, useState } from "react";
+import {
+  Camera,
+  Crosshair,
+  ImagePlus,
+  Loader2,
+  MapPin,
+  Save,
+  Trash2,
+} from "lucide-react";
 import DynamicLeafletMap from "./DynamicLeafletMap";
 import { OFFICIAL_CATEGORIES, type ServiceCategory } from "@/lib/categories";
 import {
@@ -12,17 +20,20 @@ import {
   getDistrictsForCity,
   type CityName,
 } from "@/lib/locations";
+import { processOrderPhotoFile } from "@/lib/image-upload";
 import type { ProviderProfile } from "@/lib/types";
 
 interface ProviderFormProps {
   mode: "create" | "edit";
   initialData?: ProviderProfile;
+  resubmitOnSave?: boolean;
   onSuccess: (provider: ProviderProfile) => void;
 }
 
 export function ProviderForm({
   mode,
   initialData,
+  resubmitOnSave = false,
   onSuccess,
 }: ProviderFormProps) {
   const initialCity: CityName = initialData?.city ?? DEFAULT_CITY;
@@ -37,20 +48,40 @@ export function ProviderForm({
   const [category, setCategory] = useState<ServiceCategory>(
     initialData?.category ?? OFFICIAL_CATEGORIES[0]
   );
+  const [phone, setPhone] = useState(initialData?.phone ?? "");
+  const [experienceYears, setExperienceYears] = useState<string>(
+    initialData?.experience_years ? String(initialData.experience_years) : ""
+  );
   const [priceEstimate, setPriceEstimate] = useState(
     initialData?.price_estimate ?? ""
   );
   const [description, setDescription] = useState(
     initialData?.description ?? ""
   );
+  const [serviceAreaNote, setServiceAreaNote] = useState(
+    initialData?.service_area_note ?? ""
+  );
   const [city, setCity] = useState<CityName>(initialCity);
   const [district, setDistrict] = useState<string>(initialDistrict);
   const [latitude, setLatitude] = useState<number>(initialCoords.latitude);
   const [longitude, setLongitude] = useState<number>(initialCoords.longitude);
 
+  const [idCardPhotoUrl, setIdCardPhotoUrl] = useState<string | null>(
+    initialData?.id_card_photo_url ?? null
+  );
+  const [portfolioPhotoUrl, setPortfolioPhotoUrl] = useState<string | null>(
+    initialData?.portfolio_photo_url ?? null
+  );
+  const [processingPhoto, setProcessingPhoto] = useState<
+    "id_card" | "portfolio" | null
+  >(null);
+
   const [locatingGps, setLocatingGps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const idCardInputRef = useRef<HTMLInputElement | null>(null);
+  const portfolioInputRef = useRef<HTMLInputElement | null>(null);
 
   const districtOptions = getDistrictsForCity(city);
 
@@ -104,6 +135,28 @@ export function ProviderForm({
     );
   }
 
+  async function handlePhotoUpload(
+    target: "id_card" | "portfolio",
+    file: File | null | undefined
+  ) {
+    if (!file) return;
+    setProcessingPhoto(target);
+    setErrorMsg(null);
+    const res = await processOrderPhotoFile(file);
+    setProcessingPhoto(null);
+
+    if (!res.ok) {
+      setErrorMsg(res.error);
+      return;
+    }
+
+    if (target === "id_card") {
+      setIdCardPhotoUrl(res.photo.dataUrl);
+    } else {
+      setPortfolioPhotoUrl(res.photo.dataUrl);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
@@ -120,12 +173,18 @@ export function ProviderForm({
         body: JSON.stringify({
           business_name: businessName,
           category,
+          phone,
+          experience_years: experienceYears ? Number(experienceYears) : 0,
           price_estimate: priceEstimate,
           description,
+          service_area_note: serviceAreaNote,
           city,
           district,
           latitude,
           longitude,
+          id_card_photo_url: idCardPhotoUrl,
+          portfolio_photo_url: portfolioPhotoUrl,
+          resubmit: resubmitOnSave,
         }),
       });
 
@@ -148,7 +207,7 @@ export function ProviderForm({
   }
 
   const inputClass =
-    "min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20";
+    "min-h-[46px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-base text-[#0F172A] placeholder:text-[#64748B] transition-colors focus:border-[#047857] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 sm:text-sm";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -164,13 +223,13 @@ export function ProviderForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label
-            htmlFor="business_name"
+            htmlFor="edit_business_name"
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
             Nama Usaha / Pribadi
           </label>
           <input
-            id="business_name"
+            id="edit_business_name"
             type="text"
             required
             minLength={3}
@@ -184,13 +243,13 @@ export function ProviderForm({
 
         <div>
           <label
-            htmlFor="category"
+            htmlFor="edit_category"
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
-            Kategori Jasa (Wajib 1 dari 6 Kategori Baku)
+            Kategori Jasa
           </label>
           <select
-            id="category"
+            id="edit_category"
             required
             value={category}
             onChange={(e) => setCategory(e.target.value as ServiceCategory)}
@@ -206,13 +265,13 @@ export function ProviderForm({
 
         <div>
           <label
-            htmlFor="price_estimate"
+            htmlFor="edit_price_estimate"
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
             Estimasi Tarif
           </label>
           <input
-            id="price_estimate"
+            id="edit_price_estimate"
             type="text"
             required
             maxLength={100}
@@ -223,15 +282,52 @@ export function ProviderForm({
           />
         </div>
 
+        <div>
+          <label
+            htmlFor="edit_phone"
+            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+          >
+            Nomor WhatsApp / Telepon
+          </label>
+          <input
+            id="edit_phone"
+            type="tel"
+            maxLength={20}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Contoh: 0812-4100-1234"
+            className={`${inputClass} tabular-nums`}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="edit_experience_years"
+            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+          >
+            Pengalaman Kerja (Tahun)
+          </label>
+          <input
+            id="edit_experience_years"
+            type="number"
+            min={0}
+            max={60}
+            value={experienceYears}
+            onChange={(e) => setExperienceYears(e.target.value)}
+            placeholder="Contoh: 3"
+            className={`${inputClass} tabular-nums`}
+          />
+        </div>
+
         <div className="sm:col-span-2">
           <label
-            htmlFor="description"
+            htmlFor="edit_description"
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
             Deskripsi Layanan & Keahlian
           </label>
           <textarea
-            id="description"
+            id="edit_description"
             required
             minLength={10}
             maxLength={1000}
@@ -239,19 +335,37 @@ export function ProviderForm({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Jelaskan layanan yang Anda tangani, cakupan pengerjaan, dan jam operasional."
-            className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 sm:text-sm"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label
+            htmlFor="edit_service_area_note"
+            className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
+          >
+            Catatan Wilayah & Jam Operasional (Opsional)
+          </label>
+          <input
+            id="edit_service_area_note"
+            type="text"
+            maxLength={300}
+            value={serviceAreaNote}
+            onChange={(e) => setServiceAreaNote(e.target.value)}
+            placeholder="Contoh: Melayani Panakkukang & Rappocini setiap hari 08:00 - 20:00 WITA"
+            className={inputClass}
           />
         </div>
 
         <div>
           <label
-            htmlFor="city"
+            htmlFor="edit_city"
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
             Kota / Kabupaten
           </label>
           <select
-            id="city"
+            id="edit_city"
             required
             value={city}
             onChange={(e) => handleCityChange(e.target.value as CityName)}
@@ -267,13 +381,13 @@ export function ProviderForm({
 
         <div>
           <label
-            htmlFor="district"
+            htmlFor="edit_district"
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
             Kecamatan
           </label>
           <select
-            id="district"
+            id="edit_district"
             required
             value={district}
             onChange={(e) => handleDistrictChange(e.target.value)}
@@ -285,6 +399,127 @@ export function ProviderForm({
               </option>
             ))}
           </select>
+        </div>
+      </div>
+
+      {/* Verification Documents Update */}
+      <div className="grid gap-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:grid-cols-2">
+        <div>
+          <p className="text-xs font-bold text-[#0F172A]">
+            Foto Identitas / Kartu Usaha (Opsional)
+          </p>
+          <input
+            ref={idCardInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) =>
+              void handlePhotoUpload("id_card", e.target.files?.[0])
+            }
+          />
+          {idCardPhotoUrl ? (
+            <div className="mt-2 space-y-2">
+              <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={idCardPhotoUrl}
+                  alt="Foto identitas usaha"
+                  className="h-32 w-full object-cover"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => idCardInputRef.current?.click()}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-[#ECFDF5]"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Ganti
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIdCardPhotoUrl(null)}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEE2E2] px-3 text-xs font-semibold text-[#B91C1C]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => idCardInputRef.current?.click()}
+              disabled={processingPhoto === "id_card"}
+              className="mt-2 flex min-h-[76px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#CBD5E1] bg-white p-3 text-xs font-semibold text-[#475569] hover:border-[#047857] hover:text-[#047857]"
+            >
+              {processingPhoto === "id_card" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ImagePlus className="h-4 w-4" />
+              )}
+              Unggah Foto Identitas
+            </button>
+          )}
+        </div>
+
+        <div>
+          <p className="text-xs font-bold text-[#0F172A]">
+            Foto Peralatan / Portofolio (Opsional)
+          </p>
+          <input
+            ref={portfolioInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) =>
+              void handlePhotoUpload("portfolio", e.target.files?.[0])
+            }
+          />
+          {portfolioPhotoUrl ? (
+            <div className="mt-2 space-y-2">
+              <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={portfolioPhotoUrl}
+                  alt="Foto peralatan atau portofolio kerja"
+                  className="h-32 w-full object-cover"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => portfolioInputRef.current?.click()}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-[#ECFDF5]"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Ganti
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPortfolioPhotoUrl(null)}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEE2E2] px-3 text-xs font-semibold text-[#B91C1C]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => portfolioInputRef.current?.click()}
+              disabled={processingPhoto === "portfolio"}
+              className="mt-2 flex min-h-[76px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#CBD5E1] bg-white p-3 text-xs font-semibold text-[#475569] hover:border-[#047857] hover:text-[#047857]"
+            >
+              {processingPhoto === "portfolio" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ImagePlus className="h-4 w-4" />
+              )}
+              Unggah Foto Portofolio
+            </button>
+          )}
         </div>
       </div>
 
@@ -349,7 +584,7 @@ export function ProviderForm({
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || processingPhoto !== null}
         className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#065F46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {submitting ? (
@@ -360,9 +595,11 @@ export function ProviderForm({
         ) : (
           <>
             <Save className="h-4 w-4" />
-            {mode === "create"
-              ? "Simpan & Mulai Terima Order"
-              : "Simpan Perubahan Profil"}
+            {resubmitOnSave
+              ? "Simpan Perbaikan & Ajukan Ulang Verifikasi"
+              : mode === "create"
+                ? "Kirim Pendaftaran untuk Verifikasi"
+                : "Simpan Perubahan Profil"}
           </>
         )}
       </button>

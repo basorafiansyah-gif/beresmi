@@ -8,6 +8,7 @@ import {
   toPublicServiceRequest,
 } from "@/lib/queries";
 import { ChatRoomClient } from "@/components/ChatRoomClient";
+import { isAdminRole } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function ChatRoomPage({
     detail.matched_provider_user_id &&
       detail.matched_provider_user_id === user.id
   );
-  const isAdmin = user.role === "superadmin";
+  const isAdmin = isAdminRole(user.role);
 
   if (!isCustomer && !isMatchedProvider && !isAdmin) {
     return (

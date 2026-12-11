@@ -1,8 +1,12 @@
 import type { ServiceCategory } from "./categories";
 import type { CityName } from "./locations";
 
-export type UserRole = "customer" | "provider" | "superadmin";
-export type ProviderStatus = "active" | "suspended";
+export type UserRole = "customer" | "provider" | "admin" | "superadmin";
+export type ProviderStatus = "pending" | "active" | "rejected" | "suspended";
+
+export function isAdminRole(role?: UserRole | null): boolean {
+  return role === "admin" || role === "superadmin";
+}
 export type ServiceRequestStatus =
   | "searching"
   | "accepted"
@@ -29,6 +33,7 @@ export interface PublicUser {
   created_at: string;
   has_provider_profile?: boolean;
   provider_profile_id?: string | null;
+  provider_status?: ProviderStatus | null;
 }
 
 export interface ProviderProfile {
@@ -47,6 +52,15 @@ export interface ProviderProfile {
   rating_avg: number;
   review_count: number;
   updated_at: string;
+  phone: string;
+  experience_years: number;
+  service_area_note: string;
+  id_card_photo_url: string | null;
+  portfolio_photo_url: string | null;
+  rejection_reason: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
 }
 
 export interface PublicProviderPreview {

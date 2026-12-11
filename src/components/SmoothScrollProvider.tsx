@@ -14,7 +14,8 @@ export function SmoothScrollProvider({
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mediaQuery.matches) {
+    const finePointerQuery = window.matchMedia("(pointer: fine)");
+    if (mediaQuery.matches || !finePointerQuery.matches) {
       return;
     }
 

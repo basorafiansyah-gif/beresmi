@@ -9,6 +9,7 @@ import {
 } from "@/lib/queries";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logServerError, parseJsonObject, verifySameOrigin } from "@/lib/request";
+import { isAdminRole } from "@/lib/types";
 
 export async function GET(
   _request: Request,
@@ -37,7 +38,7 @@ export async function GET(
       detail.matched_provider_user_id &&
         detail.matched_provider_user_id === user.id
     );
-    const isAdmin = user.role === "superadmin";
+    const isAdmin = isAdminRole(user.role);
 
     if (!isCustomer && !isMatchedProvider && !isAdmin) {
       return NextResponse.json(

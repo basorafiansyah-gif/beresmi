@@ -5,6 +5,7 @@ import {
   listReportsForAdmin,
 } from "@/lib/queries";
 import { logServerError } from "@/lib/request";
+import { isAdminRole } from "@/lib/types";
 
 export async function GET() {
   try {
@@ -15,9 +16,9 @@ export async function GET() {
         { status: 401 }
       );
     }
-    if (user.role !== "superadmin") {
+    if (!isAdminRole(user.role)) {
       return NextResponse.json(
-        { error: "Akses ditolak. Khusus Superadmin." },
+        { error: "Akses ditolak. Khusus Admin Beresmi." },
         { status: 403 }
       );
     }

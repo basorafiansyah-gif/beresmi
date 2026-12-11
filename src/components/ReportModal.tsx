@@ -136,7 +136,7 @@ export function ReportModal({
         {!user ? (
           <div className="space-y-4">
             <p className="text-sm text-[#475569]">
-              Silakan masuk terlebih dahulu agar laporan Anda dapat ditindaklanjuti oleh Superadmin Beresmi.
+              Silakan masuk terlebih dahulu agar laporan Anda dapat ditindaklanjuti oleh Admin Beresmi.
             </p>
             <div className="flex gap-2">
               <Link
@@ -165,7 +165,7 @@ export function ReportModal({
                 Laporan Diterima
               </h3>
               <p className="mt-1 text-sm text-[#475569]">
-                Terima kasih, laporan Anda akan segera diperiksa oleh Superadmin Beresmi.
+                Terima kasih, laporan Anda akan segera diperiksa oleh Admin Beresmi.
               </p>
             </div>
             <button

@@ -12,7 +12,7 @@ import {
 } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { logServerError, parseJsonObject, verifySameOrigin } from "@/lib/request";
-import type { PublicUser, UserRole } from "@/lib/types";
+import { isAdminRole, type ProviderStatus, type PublicUser, type UserRole } from "@/lib/types";
 
 export async function POST(request: Request) {
   try {
@@ -76,8 +76,10 @@ export async function POST(request: Request) {
       token_version: number;
       created_at: string;
       provider_profile_id: string | null;
+      provider_status: ProviderStatus | null;
     }>(
-      `SELECT u.id, u.email, u.password_hash, u.full_name, u.role, u.token_version, u.created_at, pp.id AS provider_profile_id
+      `SELECT u.id, u.email, u.password_hash, u.full_name, u.role, u.token_version, u.created_at,
+              pp.id AS provider_profile_id, pp.status AS provider_status
        FROM users u
        LEFT JOIN provider_profiles pp ON pp.user_id = u.id
        WHERE u.email = ?`,
@@ -112,10 +114,11 @@ export async function POST(request: Request) {
       provider_profile_id: row.provider_profile_id
         ? String(row.provider_profile_id)
         : null,
+      provider_status: row.provider_status ?? null,
     };
 
     let redirectTo = "/";
-    if (user.role === "superadmin") {
+    if (isAdminRole(user.role)) {
       redirectTo = "/admin";
     } else if (user.role === "provider") {
       redirectTo = hasProviderProfile

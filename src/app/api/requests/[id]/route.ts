@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { reconcileRequest } from "@/lib/dispatch";
 import { getServiceRequestDetail, toPublicServiceRequest } from "@/lib/queries";
 import { logServerError } from "@/lib/request";
+import { isAdminRole } from "@/lib/types";
 
 export async function GET(
   _request: Request,
@@ -30,7 +31,7 @@ export async function GET(
       detail.customer_id === user.id ||
       (detail.matched_provider_user_id &&
         detail.matched_provider_user_id === user.id) ||
-      user.role === "superadmin";
+      isAdminRole(user.role);
 
     if (!isAllowed) {
       return NextResponse.json(

@@ -23,7 +23,7 @@ export interface DbClient extends DbExecutor {
   withTransaction<T>(fn: (tx: DbExecutor) => Promise<T>): Promise<T>;
 }
 
-const SCHEMA_MIGRATION_VERSION = 2;
+const SCHEMA_MIGRATION_VERSION = 3;
 
 const globalForDb = globalThis as typeof globalThis & {
   __beresmiDbClient?: DbClient;
@@ -54,7 +54,7 @@ const SCHEMA_STATEMENTS = [
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     full_name TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('customer', 'provider', 'superadmin')),
+    role TEXT NOT NULL CHECK (role IN ('customer', 'provider', 'admin', 'superadmin')),
     token_version INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
   )`,
@@ -76,11 +76,20 @@ const SCHEMA_STATEMENTS = [
     district TEXT NOT NULL,
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL,
-    is_available INTEGER NOT NULL DEFAULT 1,
-    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+    is_available INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'rejected', 'suspended')),
     rating_avg DOUBLE PRECISION NOT NULL DEFAULT 0,
     review_count INTEGER NOT NULL DEFAULT 0,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    experience_years INTEGER NOT NULL DEFAULT 0,
+    service_area_note TEXT NOT NULL DEFAULT '',
+    id_card_photo_url TEXT,
+    portfolio_photo_url TEXT,
+    rejection_reason TEXT,
+    submitted_at TEXT NOT NULL DEFAULT '',
+    reviewed_at TEXT,
+    reviewed_by TEXT
   )`,
   `CREATE TABLE IF NOT EXISTS service_requests (
     id TEXT PRIMARY KEY,
@@ -220,9 +229,7 @@ async function createPostgresClient(connStr: string): Promise<DbClient> {
   for (const stmt of SCHEMA_STATEMENTS) {
     await pool.query(stmt);
   }
-  await pool.query(
-    "ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS photo_url TEXT"
-  );
+  await ensureLatestSchema(client);
   await seedDatabase(client);
 
   return client;
@@ -282,13 +289,6 @@ async function createSqliteClient(): Promise<DbClient> {
     sqlite.exec(stmt);
   }
 
-  const reqCols = sqlite
-    .prepare("PRAGMA table_info(service_requests)")
-    .all() as Array<{ name?: string }>;
-  if (!reqCols.some((col) => col.name === "photo_url")) {
-    sqlite.exec("ALTER TABLE service_requests ADD COLUMN photo_url TEXT");
-  }
-
   const exec = createSqliteExecutor(sqlite);
   const client: DbClient = {
     dialect: "sqlite",
@@ -306,8 +306,213 @@ async function createSqliteClient(): Promise<DbClient> {
     },
   };
 
+  await ensureLatestSchema(client);
   await seedDatabase(client);
   return client;
+}
+
+async function migratePostgresSchema(client: DbClient): Promise<void> {
+  await client.execute(
+    "ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS photo_url TEXT"
+  );
+
+  // Drop any existing CHECK constraint on users.role and recreate with 'admin' included
+  await client.execute(`
+    DO $$
+    DECLARE
+      c RECORD;
+    BEGIN
+      FOR c IN
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'users'::regclass
+          AND contype = 'c'
+          AND pg_get_constraintdef(oid) ILIKE '%role%'
+      LOOP
+        EXECUTE format('ALTER TABLE users DROP CONSTRAINT IF EXISTS %I', c.conname);
+      END LOOP;
+      ALTER TABLE users
+        ADD CONSTRAINT users_role_check
+        CHECK (role IN ('customer', 'provider', 'admin', 'superadmin'));
+    EXCEPTION
+      WHEN duplicate_object THEN NULL;
+    END $$;
+  `);
+
+  // Drop any existing CHECK constraint on provider_profiles.status and recreate with pending/rejected included
+  await client.execute(`
+    DO $$
+    DECLARE
+      c RECORD;
+    BEGIN
+      FOR c IN
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'provider_profiles'::regclass
+          AND contype = 'c'
+          AND pg_get_constraintdef(oid) ILIKE '%status%'
+      LOOP
+        EXECUTE format('ALTER TABLE provider_profiles DROP CONSTRAINT IF EXISTS %I', c.conname);
+      END LOOP;
+      ALTER TABLE provider_profiles
+        ADD CONSTRAINT provider_profiles_status_check
+        CHECK (status IN ('pending', 'active', 'rejected', 'suspended'));
+    EXCEPTION
+      WHEN duplicate_object THEN NULL;
+    END $$;
+  `);
+
+  const providerColumns = [
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS experience_years INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS service_area_note TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS id_card_photo_url TEXT",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS portfolio_photo_url TEXT",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS rejection_reason TEXT",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS submitted_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS reviewed_at TEXT",
+    "ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS reviewed_by TEXT",
+  ];
+  for (const stmt of providerColumns) {
+    await client.execute(stmt);
+  }
+}
+
+async function migrateSqliteSchema(client: DbClient): Promise<void> {
+  const reqCols = await client.queryAll<{ name?: string }>(
+    "PRAGMA table_info(service_requests)"
+  );
+  if (!reqCols.some((col) => col.name === "photo_url")) {
+    await client.execute(
+      "ALTER TABLE service_requests ADD COLUMN photo_url TEXT"
+    );
+  }
+
+  // Migrate users CHECK constraint to include 'admin' if needed
+  const usersMeta = await client.queryOne<{ sql?: string }>(
+    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+  );
+  if (usersMeta?.sql && !usersMeta.sql.includes("'admin'")) {
+    await client.execute("PRAGMA foreign_keys = OFF");
+    try {
+      await client.withTransaction(async (tx) => {
+        await tx.execute(`CREATE TABLE users_new (
+          id TEXT PRIMARY KEY,
+          email TEXT NOT NULL UNIQUE,
+          password_hash TEXT NOT NULL,
+          full_name TEXT NOT NULL,
+          role TEXT NOT NULL CHECK (role IN ('customer', 'provider', 'admin', 'superadmin')),
+          token_version INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL
+        )`);
+        await tx.execute(`INSERT INTO users_new (id, email, password_hash, full_name, role, token_version, created_at)
+          SELECT id, email, password_hash, full_name, role, token_version, created_at FROM users`);
+        await tx.execute("DROP TABLE users");
+        await tx.execute("ALTER TABLE users_new RENAME TO users");
+      });
+    } finally {
+      await client.execute("PRAGMA foreign_keys = ON");
+    }
+  }
+
+  // Migrate provider_profiles CHECK constraint & new verification columns if needed
+  const provMeta = await client.queryOne<{ sql?: string }>(
+    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'provider_profiles'"
+  );
+  const provCols = await client.queryAll<{ name?: string }>(
+    "PRAGMA table_info(provider_profiles)"
+  );
+  const hasCol = (name: string) => provCols.some((c) => c.name === name);
+
+  if (provMeta?.sql && !provMeta.sql.includes("'pending'")) {
+    await client.execute("PRAGMA foreign_keys = OFF");
+    try {
+      await client.withTransaction(async (tx) => {
+        await tx.execute(`CREATE TABLE provider_profiles_new (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+          category TEXT NOT NULL CHECK (category IN (
+            'Tukang Bangunan',
+            'Servis AC/Elektronik',
+            'Jasa Jahit',
+            'Sedot WC',
+            'Tukang Ledeng/Pipa',
+            'Servis Motor/Mobil Panggilan'
+          )),
+          business_name TEXT NOT NULL,
+          description TEXT NOT NULL,
+          price_estimate TEXT NOT NULL,
+          city TEXT NOT NULL CHECK (city IN ('Makassar', 'Maros', 'Gowa')),
+          district TEXT NOT NULL,
+          latitude DOUBLE PRECISION NOT NULL,
+          longitude DOUBLE PRECISION NOT NULL,
+          is_available INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'rejected', 'suspended')),
+          rating_avg DOUBLE PRECISION NOT NULL DEFAULT 0,
+          review_count INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL,
+          phone TEXT NOT NULL DEFAULT '',
+          experience_years INTEGER NOT NULL DEFAULT 0,
+          service_area_note TEXT NOT NULL DEFAULT '',
+          id_card_photo_url TEXT,
+          portfolio_photo_url TEXT,
+          rejection_reason TEXT,
+          submitted_at TEXT NOT NULL DEFAULT '',
+          reviewed_at TEXT,
+          reviewed_by TEXT
+        )`);
+
+        await tx.execute(`INSERT INTO provider_profiles_new (
+          id, user_id, category, business_name, description, price_estimate,
+          city, district, latitude, longitude, is_available, status,
+          rating_avg, review_count, updated_at,
+          phone, experience_years, service_area_note,
+          id_card_photo_url, portfolio_photo_url, rejection_reason,
+          submitted_at, reviewed_at, reviewed_by
+        )
+        SELECT
+          id, user_id, category, business_name, description, price_estimate,
+          city, district, latitude, longitude, is_available, status,
+          rating_avg, review_count, updated_at,
+          ${hasCol("phone") ? "phone" : "''"},
+          ${hasCol("experience_years") ? "experience_years" : "0"},
+          ${hasCol("service_area_note") ? "service_area_note" : "''"},
+          ${hasCol("id_card_photo_url") ? "id_card_photo_url" : "NULL"},
+          ${hasCol("portfolio_photo_url") ? "portfolio_photo_url" : "NULL"},
+          ${hasCol("rejection_reason") ? "rejection_reason" : "NULL"},
+          ${hasCol("submitted_at") ? "submitted_at" : "updated_at"},
+          ${hasCol("reviewed_at") ? "reviewed_at" : "NULL"},
+          ${hasCol("reviewed_by") ? "reviewed_by" : "NULL"}
+        FROM provider_profiles`);
+        await tx.execute("DROP TABLE provider_profiles");
+        await tx.execute(
+          "ALTER TABLE provider_profiles_new RENAME TO provider_profiles"
+        );
+        await tx.execute(
+          "CREATE INDEX IF NOT EXISTS idx_provider_dispatch ON provider_profiles(category, status, is_available)"
+        );
+      });
+    } finally {
+      await client.execute("PRAGMA foreign_keys = ON");
+    }
+  } else {
+    const missingColumnStatements: Array<[string, string]> = [
+      ["phone", "ALTER TABLE provider_profiles ADD COLUMN phone TEXT NOT NULL DEFAULT ''"],
+      ["experience_years", "ALTER TABLE provider_profiles ADD COLUMN experience_years INTEGER NOT NULL DEFAULT 0"],
+      ["service_area_note", "ALTER TABLE provider_profiles ADD COLUMN service_area_note TEXT NOT NULL DEFAULT ''"],
+      ["id_card_photo_url", "ALTER TABLE provider_profiles ADD COLUMN id_card_photo_url TEXT"],
+      ["portfolio_photo_url", "ALTER TABLE provider_profiles ADD COLUMN portfolio_photo_url TEXT"],
+      ["rejection_reason", "ALTER TABLE provider_profiles ADD COLUMN rejection_reason TEXT"],
+      ["submitted_at", "ALTER TABLE provider_profiles ADD COLUMN submitted_at TEXT NOT NULL DEFAULT ''"],
+      ["reviewed_at", "ALTER TABLE provider_profiles ADD COLUMN reviewed_at TEXT"],
+      ["reviewed_by", "ALTER TABLE provider_profiles ADD COLUMN reviewed_by TEXT"],
+    ];
+    for (const [col, stmt] of missingColumnStatements) {
+      if (!hasCol(col)) {
+        await client.execute(stmt);
+      }
+    }
+  }
 }
 
 async function ensureLatestSchema(client: DbClient): Promise<void> {
@@ -318,18 +523,9 @@ async function ensureLatestSchema(client: DbClient): Promise<void> {
   if (!globalForDb.__beresmiMigrationPromise) {
     globalForDb.__beresmiMigrationPromise = (async () => {
       if (client.dialect === "postgres") {
-        await client.execute(
-          "ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS photo_url TEXT"
-        );
+        await migratePostgresSchema(client);
       } else {
-        const reqCols = await client.queryAll<{ name?: string }>(
-          "PRAGMA table_info(service_requests)"
-        );
-        if (!reqCols.some((col) => col.name === "photo_url")) {
-          await client.execute(
-            "ALTER TABLE service_requests ADD COLUMN photo_url TEXT"
-          );
-        }
+        await migrateSqliteSchema(client);
       }
       globalForDb.__beresmiSchemaVersion = SCHEMA_MIGRATION_VERSION;
     })().finally(() => {

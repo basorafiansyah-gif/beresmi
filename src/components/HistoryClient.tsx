@@ -122,7 +122,7 @@ export function HistoryClient({
                   <div className="shrink-0">
                     <Link
                       href={actionHref}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#065F46]"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#065F46] sm:w-auto"
                     >
                       {item.status === "accepted" ||
                       item.status === "completed" ? (

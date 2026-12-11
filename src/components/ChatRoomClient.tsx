@@ -287,7 +287,7 @@ export function ChatRoomClient({
               transition={SPRING_TACTILE}
               onClick={handleMarkCompleted}
               disabled={completing}
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-[#047857]/20 transition-colors hover:bg-[#065F46] disabled:opacity-60"
+              className="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-[#047857]/20 transition-colors hover:bg-[#065F46] disabled:opacity-60 sm:w-auto"
             >
               {completing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -404,7 +404,7 @@ export function ChatRoomClient({
                   >
                     <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                     <span
-                      className={`mt-1 block text-right text-[11px] tabular-nums ${
+                      className={`mt-1 block text-right text-xs tabular-nums ${
                         isMine ? "text-white/90" : "text-[#64748B]"
                       }`}
                     >
@@ -435,7 +435,7 @@ export function ChatRoomClient({
             data-testid="admin-readonly-banner"
             className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-center text-xs font-medium text-[#64748B]"
           >
-            Mode pantau Superadmin (baca-saja).
+            Mode pantau Admin (baca-saja).
           </div>
         ) : request.status === "accepted" ? (
           <form
@@ -450,7 +450,7 @@ export function ChatRoomClient({
               onChange={(e) => setMessageInput(e.target.value)}
               placeholder="Ketik pesan untuk koordinasi lokasi & jadwal..."
               aria-label="Ketik pesan chat"
-              className="min-h-[44px] flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-base text-[#0F172A] placeholder:text-[#64748B] focus:border-[#047857] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 sm:text-sm"
             />
             <motion.button
               whileTap={{ scale: 0.96 }}

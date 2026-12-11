@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
 import { getDb } from "./db";
-import type { PublicUser, UserRole } from "./types";
+import type { ProviderStatus, PublicUser, UserRole } from "./types";
 
 export const SESSION_COOKIE_NAME = "beresin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -143,8 +143,10 @@ export async function getSessionUser(): Promise<PublicUser | null> {
     token_version: number;
     created_at: string;
     provider_profile_id: string | null;
+    provider_status: ProviderStatus | null;
   }>(
-    `SELECT u.id, u.email, u.full_name, u.role, u.token_version, u.created_at, pp.id AS provider_profile_id
+    `SELECT u.id, u.email, u.full_name, u.role, u.token_version, u.created_at,
+            pp.id AS provider_profile_id, pp.status AS provider_status
      FROM users u
      LEFT JOIN provider_profiles pp ON pp.user_id = u.id
      WHERE u.id = ?`,
@@ -166,6 +168,7 @@ export async function getSessionUser(): Promise<PublicUser | null> {
     provider_profile_id: row.provider_profile_id
       ? String(row.provider_profile_id)
       : null,
+    provider_status: row.provider_status ?? null,
   };
 }
 

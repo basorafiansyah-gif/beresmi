@@ -20,12 +20,12 @@ export async function seedDatabase(db: DbClient): Promise<void> {
       return;
     }
     await db.execute(
-      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, 'superadmin', 1, ?) ON CONFLICT (id) DO NOTHING",
+      "INSERT INTO users (id, email, password_hash, full_name, role, token_version, created_at) VALUES (?, ?, ?, ?, 'admin', 1, ?) ON CONFLICT (id) DO NOTHING",
       [
-        "usr-superadmin",
+        "usr-admin",
         "admin@beresmi.id",
         hashPasswordSync(prodAdminPassword),
-        "Superadmin Beresmi",
+        "Admin Beresmi",
         new Date().toISOString(),
       ]
     );
@@ -45,11 +45,11 @@ export async function seedDatabase(db: DbClient): Promise<void> {
 
     if (adminPassword) {
       await tx.execute(insertUserSql, [
-        "usr-superadmin",
+        "usr-admin",
         "admin@beresmi.id",
         hashPasswordSync(adminPassword),
-        "Superadmin Beresmi",
-        "superadmin",
+        "Admin Beresmi",
+        "admin",
         now,
       ]);
     }
@@ -326,8 +326,9 @@ export async function seedDatabase(db: DbClient): Promise<void> {
     const insertProviderSql = `INSERT INTO provider_profiles (
         id, user_id, category, business_name, description, price_estimate,
         city, district, latitude, longitude, is_available, status,
-        rating_avg, review_count, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`;
+        rating_avg, review_count, updated_at, phone, experience_years,
+        service_area_note, submitted_at, reviewed_at, reviewed_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`;
 
     for (const p of providerSeed) {
       await tx.execute(insertUserSql, [
@@ -352,6 +353,88 @@ export async function seedDatabase(db: DbClient): Promise<void> {
         p.isAvailable,
         p.status,
         now,
+        "0812-4100-0000",
+        4,
+        `Melayani area Kec. ${p.district}, ${p.city} dan sekitarnya (08:00 - 20:00 WITA).`,
+        now,
+        now,
+        "usr-admin",
+      ]);
+    }
+
+    // Seed 2 pending provider applications for Admin approval queue demo
+    const pendingSeed = [
+      {
+        userId: "usr-prov-pending-1",
+        email: "calon.ac@beresmi.id",
+        fullName: "Arifuddin Saleh",
+        profileId: "prov-pending-1",
+        category: "Servis AC/Elektronik",
+        businessName: "Bintang Sejuk AC & Kulkas Biringkanaya",
+        description:
+          "Spesialis cuci AC split/cassette, tambah freon R32/R410A, dan perbaikan kulkas 2 pintu bergaransi 30 hari.",
+        priceEstimate: "Rp 75.000 - Rp 160.000 / unit",
+        city: "Makassar",
+        district: "Biringkanaya",
+        lat: -5.1068,
+        lng: 119.5125,
+        phone: "0852-9914-2280",
+        experienceYears: 5,
+        serviceAreaNote:
+          "Biringkanaya, Tamalanrea, dan perbatasan Maros. Buka setiap hari 08:00 - 21:00 WITA.",
+        submittedAt: "2026-12-10T08:30:00.000Z",
+      },
+      {
+        userId: "usr-prov-pending-2",
+        email: "calon.ledeng@beresmi.id",
+        fullName: "Ruslan Dg. Naba",
+        profileId: "prov-pending-2",
+        category: "Tukang Ledeng/Pipa",
+        businessName: "Ahli Pipa & Pompa Air Somba Opu",
+        description:
+          "Deteksi pipa bocor tanam, perbaikan mesin pompa air rumah tangga, instalasi toren, dan pelancaran saluran kamar mandi.",
+        priceEstimate: "Rp 90.000 - Rp 220.000",
+        city: "Gowa",
+        district: "Somba Opu",
+        lat: -5.2031,
+        lng: 119.4594,
+        phone: "0821-8832-7741",
+        experienceYears: 6,
+        serviceAreaNote:
+          "Sungguminasa, Somba Opu, Pallangga, dan Rappocini. Siap panggilan cepat.",
+        submittedAt: "2026-12-11T11:15:00.000Z",
+      },
+    ];
+
+    for (const p of pendingSeed) {
+      await tx.execute(insertUserSql, [
+        p.userId,
+        p.email,
+        providerHash,
+        p.fullName,
+        "provider",
+        p.submittedAt,
+      ]);
+      await tx.execute(insertProviderSql, [
+        p.profileId,
+        p.userId,
+        p.category,
+        p.businessName,
+        p.description,
+        p.priceEstimate,
+        p.city,
+        p.district,
+        p.lat,
+        p.lng,
+        0,
+        "pending",
+        p.submittedAt,
+        p.phone,
+        p.experienceYears,
+        p.serviceAreaNote,
+        p.submittedAt,
+        null,
+        null,
       ]);
     }
 

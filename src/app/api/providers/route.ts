@@ -61,15 +61,18 @@ export async function POST(request: Request) {
 
     const db = await getDb();
     const profileId = `prov-${crypto.randomUUID()}`;
-    const updatedAt = new Date().toISOString();
+    const nowIso = new Date().toISOString();
     const d = validation.data;
 
     await db.execute(
       `INSERT INTO provider_profiles (
         id, user_id, category, business_name, description, price_estimate,
         city, district, latitude, longitude, is_available, status,
-        rating_avg, review_count, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', 0, 0, ?)`,
+        rating_avg, review_count, updated_at,
+        phone, experience_years, service_area_note,
+        id_card_photo_url, portfolio_photo_url, rejection_reason,
+        submitted_at, reviewed_at, reviewed_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 0, 0, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL)`,
       [
         profileId,
         user.id,
@@ -81,7 +84,13 @@ export async function POST(request: Request) {
         d.district,
         d.latitude,
         d.longitude,
-        updatedAt,
+        nowIso,
+        d.phone,
+        d.experience_years,
+        d.service_area_note,
+        d.id_card_photo_url,
+        d.portfolio_photo_url,
+        nowIso,
       ]
     );
 

@@ -24,7 +24,8 @@ export function resetE2eDatabase(): void {
         SELECT id FROM users WHERE email LIKE '%@e2e.beresmi.id'
       );
       DELETE FROM users WHERE email LIKE '%@e2e.beresmi.id';
-      UPDATE provider_profiles SET status = 'active', is_available = 1;
+      UPDATE provider_profiles SET status = 'active', is_available = 1, rejection_reason = NULL WHERE id NOT LIKE 'prov-pending-%';
+      UPDATE provider_profiles SET status = 'pending', is_available = 0, rejection_reason = NULL WHERE id LIKE 'prov-pending-%';
       UPDATE users SET token_version = 1 WHERE email LIKE '%@beresmi.id';
     `);
     db.exec("COMMIT");

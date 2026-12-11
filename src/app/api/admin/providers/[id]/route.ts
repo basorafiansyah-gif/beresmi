@@ -5,6 +5,7 @@ import { reconcileAllSearchingRequests } from "@/lib/dispatch";
 import { getProviderById } from "@/lib/queries";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logServerError, parseJsonObject, verifySameOrigin } from "@/lib/request";
+import { isAdminRole } from "@/lib/types";
 
 export async function PATCH(
   request: Request,
@@ -25,9 +26,9 @@ export async function PATCH(
         { status: 401 }
       );
     }
-    if (user.role !== "superadmin") {
+    if (!isAdminRole(user.role)) {
       return NextResponse.json(
-        { error: "Akses ditolak. Khusus Superadmin." },
+        { error: "Akses ditolak. Khusus Admin Beresmi." },
         { status: 403 }
       );
     }
@@ -50,9 +51,27 @@ export async function PATCH(
     }
 
     const status = body.status;
-    if (status !== "active" && status !== "suspended") {
+    if (
+      status !== "active" &&
+      status !== "suspended" &&
+      status !== "rejected"
+    ) {
       return NextResponse.json(
-        { error: "Status harus 'active' atau 'suspended'." },
+        { error: "Status harus 'active', 'rejected', atau 'suspended'." },
+        { status: 400 }
+      );
+    }
+
+    const rejectionReason =
+      typeof body.rejection_reason === "string"
+        ? body.rejection_reason.trim()
+        : "";
+    if (status === "rejected" && rejectionReason.length < 5) {
+      return NextResponse.json(
+        {
+          error:
+            "Mohon isi alasan penolakan minimal 5 karakter agar pendaftar dapat memperbaikinya.",
+        },
         { status: 400 }
       );
     }
@@ -71,17 +90,35 @@ export async function PATCH(
     await db.withTransaction(async (tx) => {
       if (status === "suspended") {
         await tx.execute(
-          "UPDATE provider_profiles SET status = 'suspended', is_available = 0, updated_at = ? WHERE id = ?",
-          [updatedAt, id]
+          `UPDATE provider_profiles
+           SET status = 'suspended', is_available = 0, updated_at = ?, reviewed_at = ?, reviewed_by = ?
+           WHERE id = ?`,
+          [updatedAt, updatedAt, user.id, id]
         );
         await tx.execute(
           "UPDATE dispatch_attempts SET status = 'expired', responded_at = ? WHERE provider_id = ? AND status = 'pending'",
           [updatedAt, id]
         );
-      } else {
+      } else if (status === "rejected") {
         await tx.execute(
-          "UPDATE provider_profiles SET status = ?, updated_at = ? WHERE id = ?",
-          [status, updatedAt, id]
+          `UPDATE provider_profiles
+           SET status = 'rejected', is_available = 0, rejection_reason = ?, updated_at = ?, reviewed_at = ?, reviewed_by = ?
+           WHERE id = ?`,
+          [rejectionReason.slice(0, 500), updatedAt, updatedAt, user.id, id]
+        );
+      } else {
+        // Approving a pending/rejected registration sets them Online & ready; reactivating a suspended provider sets status active
+        const autoOnline =
+          provider.status === "pending" || provider.status === "rejected"
+            ? 1
+            : provider.is_available
+              ? 1
+              : 0;
+        await tx.execute(
+          `UPDATE provider_profiles
+           SET status = 'active', is_available = ?, rejection_reason = NULL, updated_at = ?, reviewed_at = ?, reviewed_by = ?
+           WHERE id = ?`,
+          [autoOnline, updatedAt, updatedAt, user.id, id]
         );
       }
     });
