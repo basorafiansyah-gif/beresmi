@@ -8,6 +8,7 @@ import { SPRING_TACTILE, STATE_TRANSITION } from "@/lib/motion";
 import {
   AlertCircle,
   ArrowRight,
+  Bookmark,
   Briefcase,
   Camera,
   Check,
@@ -34,6 +35,10 @@ import {
   processOrderPhotoFile,
   type ProcessedOrderPhoto,
 } from "@/lib/image-upload";
+import {
+  loadSavedAddresses,
+  type SavedAddress,
+} from "@/lib/saved-addresses";
 import { isAdminRole, type ServiceRequestStatus } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useOnlineStatus } from "./PwaProvider";
@@ -95,6 +100,8 @@ export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
     useState<string>(DEFAULT_DISTRICT);
   const [lat, setLat] = useState<number>(defaultCoords.latitude);
   const [lng, setLng] = useState<number>(defaultCoords.longitude);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [activeSavedId, setActiveSavedId] = useState<string | null>(null);
 
   const [notes, setNotes] = useState<string>("");
   const [photo, setPhoto] = useState<ProcessedOrderPhoto | null>(null);
@@ -129,6 +136,7 @@ export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
     setLng(nextLng);
     setLocationMode("gps");
     setGpsStatus("granted");
+    setActiveSavedId(null);
   }, []);
 
   const onGpsError = useCallback(() => {
@@ -161,12 +169,33 @@ export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
     });
   }, [onGpsSuccess, onGpsError]);
 
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSavedAddresses(loadSavedAddresses(user?.id));
+    }, 0);
+    return () => clearTimeout(t);
+  }, [user?.id]);
+
+  function handleSelectSavedAddress(addr: SavedAddress) {
+    setSelectedCity(addr.city);
+    setSelectedDistrict(addr.district);
+    setLat(addr.latitude);
+    setLng(addr.longitude);
+    setLocationMode("manual");
+    setGpsStatus("fallback");
+    setActiveSavedId(addr.id);
+    if (addr.detail && !notes.trim()) {
+      setNotes(`Patokan: ${addr.detail}. `);
+    }
+  }
+
   function handleSelectManualLocation() {
     const coords = getDistrictCoords(selectedCity, selectedDistrict);
     setLat(coords.latitude);
     setLng(coords.longitude);
     setLocationMode("manual");
     setGpsStatus("fallback");
+    setActiveSavedId(null);
   }
 
   function handleCityChange(nextCity: CityName) {
@@ -179,6 +208,7 @@ export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
     setLng(coords.longitude);
     setLocationMode("manual");
     setGpsStatus("fallback");
+    setActiveSavedId(null);
   }
 
   function handleDistrictChange(nextDistrict: string) {
@@ -188,6 +218,7 @@ export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
     setLng(coords.longitude);
     setLocationMode("manual");
     setGpsStatus("fallback");
+    setActiveSavedId(null);
   }
 
   const locationLabel =
@@ -545,6 +576,63 @@ export function CustomerHomeClient({ activeRequest }: CustomerHomeClientProps) {
               {locationMode === "gps" ? "GPS Aktif" : "Manual"}
             </span>
           </div>
+
+          {/* 1-Tap Saved Addresses Quick Bar */}
+          {user && (
+            <div className="mt-2.5">
+              {savedAddresses.length > 0 ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#475569]">
+                      <Bookmark
+                        className="h-3.5 w-3.5 text-[#047857]"
+                        aria-hidden="true"
+                      />
+                      Alamat Tersimpan
+                    </span>
+                    <Link
+                      href="/profile#alamat"
+                      className="font-semibold text-[#047857] hover:underline"
+                    >
+                      Kelola
+                    </Link>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                    {savedAddresses.map((addr) => {
+                      const isPicked = activeSavedId === addr.id;
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => handleSelectSavedAddress(addr)}
+                          className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            isPicked
+                              ? "border-[#047857] bg-[#047857] text-white"
+                              : "border-[#D1FAE5] bg-[#F0FDF4] text-[#047857] hover:bg-[#ECFDF5]"
+                          }`}
+                        >
+                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {addr.label} • {addr.district}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#64748B]">
+                  <span>Simpan alamat Rumah/Kantor agar pesan lebih cepat</span>
+                  <Link
+                    href="/profile#alamat"
+                    className="shrink-0 font-bold text-[#047857] hover:underline"
+                  >
+                    Atur →
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Native-style Segmented Control */}
           <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[#F1F5F9] p-1">

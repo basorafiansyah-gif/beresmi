@@ -5,14 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
-  Briefcase,
   ClipboardList,
   Compass,
   LayoutDashboard,
   LogIn,
   LogOut,
-  Plus,
   ShieldCheck,
+  User,
   UserPlus,
   WifiOff,
   Wrench,
@@ -29,12 +28,44 @@ function getRoleDisplayLabel(role: UserRole): string {
   return "Customer";
 }
 
+interface NavTabItem {
+  id: string;
+  href: string;
+  label: string;
+  active: boolean;
+  icon: "home" | "history" | "profile" | "dashboard" | "admin";
+  showPendingDot?: boolean;
+}
+
+function TabIcon({
+  icon,
+  className,
+}: {
+  icon: NavTabItem["icon"];
+  className?: string;
+}) {
+  if (icon === "dashboard") {
+    return <LayoutDashboard className={className} aria-hidden="true" />;
+  }
+  if (icon === "admin") {
+    return <ShieldCheck className={className} aria-hidden="true" />;
+  }
+  if (icon === "history") {
+    return <ClipboardList className={className} aria-hidden="true" />;
+  }
+  if (icon === "profile") {
+    return <User className={className} aria-hidden="true" />;
+  }
+  return <Compass className={className} aria-hidden="true" />;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout, loggingOut } = useAuth();
   const isOnline = useOnlineStatus();
 
   const isAdmin = isAdminRole(user?.role);
+  const isProvider = user?.role === "provider";
 
   const providerPath = user?.has_provider_profile
     ? "/provider/dashboard"
@@ -42,22 +73,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isHomeActive = pathname === "/";
   const isHistoryActive = pathname === "/history";
+  const isProfileActive = pathname === "/profile";
   const isProviderActive =
     pathname.startsWith("/provider/dashboard") ||
     pathname.startsWith("/onboarding/provider");
   const isAdminActive = pathname === "/admin";
-  const isRegisterActive = pathname === "/register";
+
+  // Exactly 3 primary navigation tabs per role (desktop & mobile)
+  const navTabs: NavTabItem[] = isAdmin
+    ? [
+        {
+          id: "admin",
+          href: "/admin",
+          label: "Panel Admin",
+          active: isAdminActive,
+          icon: "admin",
+        },
+        {
+          id: "home",
+          href: "/",
+          label: "Beranda",
+          active: isHomeActive,
+          icon: "home",
+        },
+        {
+          id: "profile",
+          href: "/profile",
+          label: "Profil",
+          active: isProfileActive,
+          icon: "profile",
+        },
+      ]
+    : isProvider
+      ? [
+          {
+            id: "dashboard",
+            href: providerPath,
+            label: "Dashboard",
+            active: isProviderActive,
+            icon: "dashboard",
+            showPendingDot: user?.provider_status === "pending",
+          },
+          {
+            id: "history",
+            href: "/history",
+            label: "Riwayat",
+            active: isHistoryActive,
+            icon: "history",
+          },
+          {
+            id: "profile",
+            href: "/profile",
+            label: "Profil",
+            active: isProfileActive,
+            icon: "profile",
+          },
+        ]
+      : [
+          {
+            id: "home",
+            href: "/",
+            label: "Beranda",
+            active: isHomeActive,
+            icon: "home",
+          },
+          {
+            id: "history",
+            href: "/history",
+            label: "Riwayat",
+            active: isHistoryActive,
+            icon: "history",
+          },
+          {
+            id: "profile",
+            href: "/profile",
+            label: "Profil",
+            active: isProfileActive,
+            icon: "profile",
+          },
+        ];
 
   const navLinkClass = (active: boolean) =>
-    `relative inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+    `relative inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
       active
         ? "text-[#047857]"
         : "text-[#475569] hover:bg-[#F0FDF4] hover:text-[#047857]"
-    }`;
-
-  const mobileTabClass = (active: boolean) =>
-    `relative flex min-h-[54px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 text-xs font-semibold transition-colors ${
-      active ? "text-[#047857]" : "text-[#64748B] active:text-[#0F172A]"
     }`;
 
   return (
@@ -78,7 +178,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] sm:gap-2.5 sm:pr-2"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#047857] text-white shadow-sm shadow-[#047857]/25 sm:h-10 sm:w-10">
-                  <Wrench className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+                  <Wrench
+                    className="h-[18px] w-[18px] sm:h-5 sm:w-5"
+                    aria-hidden="true"
+                  />
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
                   <span className="font-heading text-base font-extrabold tracking-tight text-[#0F172A] sm:text-lg">
@@ -90,46 +193,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </Link>
 
-              {/* Desktop / Tablet Navigation */}
+              {/* Desktop / Tablet 3-Tab Navigation */}
               <nav
-                className="hidden items-center gap-1 md:flex"
+                className="hidden items-center gap-1.5 md:flex"
                 aria-label="Navigasi utama"
               >
-                <Link href="/" className={navLinkClass(isHomeActive)}>
-                  {isHomeActive && (
-                    <motion.span
-                      layoutId="desktop-nav-pill"
-                      transition={SPRING_TACTILE}
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
-                    />
-                  )}
-                  <Compass
-                    className="relative z-10 h-4 w-4"
-                    aria-hidden="true"
-                  />
-                  <span className="relative z-10">Pesan Jasa</span>
-                </Link>
-
-                {!user && (
+                {navTabs.map((tab) => (
                   <Link
-                    href="/register?role=provider"
-                    className={navLinkClass(false)}
+                    key={tab.id}
+                    href={tab.href}
+                    className={navLinkClass(tab.active)}
                   >
-                    <Briefcase
-                      className="relative z-10 h-4 w-4"
-                      aria-hidden="true"
-                    />
-                    <span className="relative z-10">Daftar Mitra</span>
-                  </Link>
-                )}
-
-                {user?.role === "customer" && (
-                  <Link
-                    href="/history"
-                    className={navLinkClass(isHistoryActive)}
-                  >
-                    {isHistoryActive && (
+                    {tab.active && (
                       <motion.span
                         layoutId="desktop-nav-pill"
                         transition={SPRING_TACTILE}
@@ -137,82 +212,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
                       />
                     )}
-                    <ClipboardList
+                    <TabIcon
+                      icon={tab.icon}
                       className="relative z-10 h-4 w-4"
-                      aria-hidden="true"
                     />
-                    <span className="relative z-10">Riwayat</span>
-                  </Link>
-                )}
-
-                {user?.role === "provider" && (
-                  <>
-                    <Link
-                      href={providerPath}
-                      className={navLinkClass(isProviderActive)}
-                    >
-                      {isProviderActive && (
-                        <motion.span
-                          layoutId="desktop-nav-pill"
-                          transition={SPRING_TACTILE}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
-                        />
-                      )}
-                      <LayoutDashboard
-                        className="relative z-10 h-4 w-4"
-                        aria-hidden="true"
-                      />
-                      <span className="relative z-10">
-                        {user.has_provider_profile
-                          ? "Dashboard Mitra"
-                          : "Lengkapi Profil"}
-                      </span>
-                      {user.provider_status === "pending" && (
-                        <span
-                          title="Menunggu verifikasi Admin"
-                          className="relative z-10 h-2 w-2 rounded-full bg-[#EA580C]"
-                        />
-                      )}
-                    </Link>
-                    <Link
-                      href="/history"
-                      className={navLinkClass(isHistoryActive)}
-                    >
-                      {isHistoryActive && (
-                        <motion.span
-                          layoutId="desktop-nav-pill"
-                          transition={SPRING_TACTILE}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
-                        />
-                      )}
-                      <ClipboardList
-                        className="relative z-10 h-4 w-4"
-                        aria-hidden="true"
-                      />
-                      <span className="relative z-10">Riwayat Order</span>
-                    </Link>
-                  </>
-                )}
-
-                {isAdmin && (
-                  <Link href="/admin" className={navLinkClass(isAdminActive)}>
-                    {isAdminActive && (
-                      <motion.span
-                        layoutId="desktop-nav-pill"
-                        transition={SPRING_TACTILE}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5]"
+                    <span className="relative z-10">{tab.label}</span>
+                    {tab.showPendingDot && (
+                      <span
+                        title="Menunggu verifikasi Admin"
+                        className="relative z-10 h-2 w-2 rounded-full bg-[#EA580C]"
                       />
                     )}
-                    <ShieldCheck
-                      className="relative z-10 h-4 w-4"
-                      aria-hidden="true"
-                    />
-                    <span className="relative z-10">Panel Admin</span>
                   </Link>
-                )}
+                ))}
 
                 <div
                   className="mx-1.5 h-6 w-px bg-[#E2E8F0]"
@@ -221,14 +233,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                 {user ? (
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-2 rounded-full border border-[#D1FAE5] bg-[#F0FDF4] py-1 pl-3 pr-2 text-xs font-semibold text-[#047857]">
+                    <Link
+                      href="/profile"
+                      className="flex min-h-[40px] items-center gap-2 rounded-full border border-[#D1FAE5] bg-[#F0FDF4] py-1 pl-3 pr-2 text-xs font-semibold text-[#047857] transition-colors hover:bg-[#ECFDF5]"
+                    >
                       <span className="max-w-[140px] truncate">
                         {user.full_name}
                       </span>
                       <span className="rounded-full bg-[#047857] px-2 py-0.5 text-xs font-bold text-white">
                         {getRoleDisplayLabel(user.role)}
                       </span>
-                    </div>
+                    </Link>
                     <motion.button
                       whileTap={{ scale: 0.97 }}
                       type="button"
@@ -260,27 +275,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </nav>
 
-              {/* Mobile Top User Quick Status (Single Masuk CTA here) */}
-              <div className="flex items-center gap-1.5 md:hidden">
+              {/* Mobile Clean Top Right: Single Masuk button when logged out; compact Profile pill when logged in */}
+              <div className="flex shrink-0 items-center md:hidden">
                 {user ? (
-                  <>
-                    <span className="inline-flex max-w-[148px] items-center gap-1.5 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] py-1 pl-2.5 pr-2 text-xs font-semibold text-[#047857]">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]"
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{user.full_name}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={logout}
-                      disabled={loggingOut}
-                      aria-label="Keluar"
-                      className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#475569] transition-colors active:bg-[#FEE2E2] active:text-[#B91C1C] disabled:opacity-50"
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </>
+                  <Link
+                    href="/profile"
+                    className="inline-flex min-h-[40px] max-w-[165px] items-center gap-1.5 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] py-1 pl-2.5 pr-3 text-xs font-semibold text-[#047857] transition-colors active:bg-[#D1FAE5]"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{user.full_name}</span>
+                  </Link>
                 ) : (
                   <Link
                     href="/login"
@@ -317,7 +324,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <main
             id="main-content"
-            className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-3.5 py-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12"
+            className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-3.5 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12"
           >
             {children}
           </main>
@@ -339,7 +346,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href="/"
                   className="font-medium text-[#475569] transition-colors hover:text-[#047857]"
                 >
-                  Pesan Jasa
+                  Beranda
                 </Link>
                 {!user && (
                   <Link
@@ -349,182 +356,57 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     Daftar Penyedia Jasa
                   </Link>
                 )}
-                {isAdmin && (
-                  <Link
-                    href="/admin"
-                    className="font-semibold text-[#047857] transition-colors hover:underline"
-                  >
-                    Panel Admin
-                  </Link>
-                )}
+                <Link
+                  href="/profile"
+                  className="font-medium text-[#475569] transition-colors hover:text-[#047857]"
+                >
+                  Profil
+                </Link>
               </div>
             </div>
           </footer>
 
-          {/* Mobile App Bottom Navigation Dock (< 768px) */}
+          {/* Mobile Clean 3-Tab Bottom Navigation Bar (< 768px) */}
           <nav
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0]/90 bg-white/95 px-3 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-0.5 shadow-[0_-4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md md:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0]/90 bg-white/95 px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1 shadow-[0_-4px_16px_rgba(15,23,42,0.05)] backdrop-blur-md md:hidden"
             aria-label="Navigasi bawah mobile"
           >
-            <div className="mx-auto flex max-w-md items-end justify-around">
-              <Link href="/" className={mobileTabClass(isHomeActive)}>
-                {isHomeActive && (
-                  <motion.span
-                    layoutId="mobile-tab-indicator"
-                    transition={SPRING_TACTILE}
-                    aria-hidden="true"
-                    className="absolute inset-x-5 -top-0.5 h-[3px] rounded-b-full bg-[#047857]"
-                  />
-                )}
-                <Compass className="h-5 w-5" aria-hidden="true" />
-                <span>Beranda</span>
-              </Link>
-
-              {!user && (
-                <>
-                  <Link
-                    href="/#dispatch-form"
-                    aria-label="Pesan Jasa Sekarang"
-                    className="relative -mt-4 flex min-h-[60px] min-w-[72px] flex-1 flex-col items-center justify-end gap-0.5 px-2 pb-1 text-xs font-bold text-[#047857]"
-                  >
+            <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
+              {navTabs.map((tab) => (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  aria-current={tab.active ? "page" : undefined}
+                  className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+                    tab.active
+                      ? "text-[#047857]"
+                      : "text-[#64748B] active:text-[#0F172A]"
+                  }`}
+                >
+                  {tab.active && (
                     <motion.span
-                      whileTap={{ scale: 0.92 }}
+                      layoutId="mobile-tab-indicator"
                       transition={SPRING_TACTILE}
-                      className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#047857] to-[#065F46] text-white shadow-lg shadow-[#047857]/30 ring-4 ring-white"
-                    >
-                      <Plus className="h-6 w-6" aria-hidden="true" />
-                    </motion.span>
-                    <span>Pesan</span>
-                  </Link>
-
-                  <Link
-                    href="/register"
-                    className={mobileTabClass(isRegisterActive)}
+                      aria-hidden="true"
+                      className="absolute inset-x-6 -top-1 h-[3px] rounded-b-full bg-[#047857]"
+                    />
+                  )}
+                  <span
+                    className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                      tab.active ? "bg-[#ECFDF5]" : "bg-transparent"
+                    }`}
                   >
-                    {isRegisterActive && (
-                      <motion.span
-                        layoutId="mobile-tab-indicator"
-                        transition={SPRING_TACTILE}
+                    <TabIcon icon={tab.icon} className="h-5 w-5" />
+                    {tab.showPendingDot && (
+                      <span
                         aria-hidden="true"
-                        className="absolute inset-x-5 -top-0.5 h-[3px] rounded-b-full bg-[#047857]"
+                        className="absolute right-2.5 top-1 h-2 w-2 rounded-full bg-[#EA580C]"
                       />
                     )}
-                    <UserPlus className="h-5 w-5" aria-hidden="true" />
-                    <span>Daftar</span>
-                  </Link>
-                </>
-              )}
-
-              {user?.role === "customer" && (
-                <>
-                  <Link
-                    href="/#dispatch-form"
-                    aria-label="Buat Permintaan Jasa"
-                    className="relative -mt-4 flex min-h-[60px] min-w-[76px] flex-1 flex-col items-center justify-end gap-0.5 px-2 pb-1 text-xs font-bold text-[#047857]"
-                  >
-                    <motion.span
-                      whileTap={{ scale: 0.92 }}
-                      transition={SPRING_TACTILE}
-                      className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#047857] to-[#065F46] text-white shadow-lg shadow-[#047857]/30 ring-4 ring-white"
-                    >
-                      <Plus className="h-6 w-6" aria-hidden="true" />
-                    </motion.span>
-                    <span>Pesan Jasa</span>
-                  </Link>
-
-                  <Link
-                    href="/history"
-                    className={mobileTabClass(isHistoryActive)}
-                  >
-                    {isHistoryActive && (
-                      <motion.span
-                        layoutId="mobile-tab-indicator"
-                        transition={SPRING_TACTILE}
-                        aria-hidden="true"
-                        className="absolute inset-x-5 -top-0.5 h-[3px] rounded-b-full bg-[#047857]"
-                      />
-                    )}
-                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                    <span>Riwayat</span>
-                  </Link>
-                </>
-              )}
-
-              {user?.role === "provider" && (
-                <>
-                  <Link
-                    href={providerPath}
-                    aria-label={
-                      user.has_provider_profile
-                        ? "Dashboard Mitra"
-                        : "Lengkapi Profil Mitra"
-                    }
-                    className="relative -mt-4 flex min-h-[60px] min-w-[76px] flex-1 flex-col items-center justify-end gap-0.5 px-2 pb-1 text-xs font-bold text-[#047857]"
-                  >
-                    <motion.span
-                      whileTap={{ scale: 0.92 }}
-                      transition={SPRING_TACTILE}
-                      className={`relative flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white ${
-                        isProviderActive
-                          ? "bg-[#065F46] shadow-[#065F46]/30"
-                          : "bg-gradient-to-br from-[#047857] to-[#065F46] shadow-[#047857]/30"
-                      }`}
-                    >
-                      <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
-                    </motion.span>
-                    <span>Dashboard</span>
-                  </Link>
-
-                  <Link
-                    href="/history"
-                    className={mobileTabClass(isHistoryActive)}
-                  >
-                    {isHistoryActive && (
-                      <motion.span
-                        layoutId="mobile-tab-indicator"
-                        transition={SPRING_TACTILE}
-                        aria-hidden="true"
-                        className="absolute inset-x-5 -top-0.5 h-[3px] rounded-b-full bg-[#047857]"
-                      />
-                    )}
-                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                    <span>Riwayat</span>
-                  </Link>
-                </>
-              )}
-
-              {isAdmin && (
-                <>
-                  <Link
-                    href="/admin"
-                    aria-label="Panel Admin"
-                    className="relative -mt-4 flex min-h-[60px] min-w-[76px] flex-1 flex-col items-center justify-end gap-0.5 px-2 pb-1 text-xs font-bold text-[#047857]"
-                  >
-                    <motion.span
-                      whileTap={{ scale: 0.92 }}
-                      transition={SPRING_TACTILE}
-                      className={`relative flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white ${
-                        isAdminActive
-                          ? "bg-[#065F46] shadow-[#065F46]/30"
-                          : "bg-gradient-to-br from-[#047857] to-[#065F46] shadow-[#047857]/30"
-                      }`}
-                    >
-                      <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                    </motion.span>
-                    <span>Admin</span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={logout}
-                    disabled={loggingOut}
-                    className={mobileTabClass(false)}
-                  >
-                    <LogOut className="h-5 w-5" aria-hidden="true" />
-                    <span>Keluar</span>
-                  </button>
-                </>
-              )}
+                  </span>
+                  <span className="truncate">{tab.label}</span>
+                </Link>
+              ))}
             </div>
           </nav>
         </div>
