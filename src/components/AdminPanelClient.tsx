@@ -313,16 +313,16 @@ export function AdminPanelClient({
   return (
     <div className="space-y-6">
       {/* Admin Operational Header */}
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+      <section className="surface-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Panel Admin Beresmi
           </span>
-          <h1 className="mt-2 font-heading text-2xl font-extrabold text-[#0F172A]">
+          <h1 className="mt-2 font-heading text-xl font-extrabold text-[#0F172A] sm:text-2xl">
             Verifikasi Penyedia Jasa & Moderasi Layanan
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1 text-xs text-[#475569] sm:text-sm">
             Terima atau tolak registrasi mitra baru, pantau seluruh penyedia jasa, dan tindak lanjuti laporan pelanggan.
           </p>
         </div>
@@ -331,7 +331,7 @@ export function AdminPanelClient({
           type="button"
           onClick={() => void refreshAdminData()}
           disabled={refreshing}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#D1FAE5] hover:bg-[#ECFDF5] hover:text-[#047857] disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#D1FAE5] hover:bg-[#ECFDF5] hover:text-[#047857] disabled:opacity-60 sm:w-auto"
         >
           <RefreshCw
             className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
@@ -349,26 +349,25 @@ export function AdminPanelClient({
             setActiveTab("registrations");
             setRegistrationFilter("pending");
           }}
-          className={`rounded-2xl border p-4 text-left transition-colors ${
+          className={`rounded-2xl border p-4 text-left transition-all ${
             pendingProviders.length > 0
-              ? "border-[#FED7AA] bg-[#FFF7ED] hover:border-[#EA580C]"
-              : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1]"
+              ? "border-[#FED7AA] bg-[#FFF7ED] shadow-2xs hover:border-[#EA580C]"
+              : "surface-card-interactive"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-              Menunggu Verifikasi
+              Menunggu
             </span>
-            <Clock
-              className="h-4 w-4 text-[#C2410C]"
-              aria-hidden="true"
-            />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFEDD5] text-[#C2410C]">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-2 font-heading text-2xl font-extrabold text-[#C2410C] tabular-nums">
+          <p className="mt-2.5 font-heading text-2xl font-extrabold text-[#C2410C] tabular-nums sm:text-3xl">
             {pendingProviders.length}
           </p>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Antrean registrasi mitra baru
+            Antrean verifikasi mitra
           </p>
         </button>
 
@@ -378,22 +377,21 @@ export function AdminPanelClient({
             setActiveTab("providers");
             setProviderFilter("active");
           }}
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition-colors hover:border-[#047857]"
+          className="surface-card-interactive rounded-2xl p-4 text-left hover:border-[#047857]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
               Mitra Aktif
             </span>
-            <UserCheck
-              className="h-4 w-4 text-[#047857]"
-              aria-hidden="true"
-            />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857]">
+              <UserCheck className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-2 font-heading text-2xl font-extrabold text-[#047857] tabular-nums">
+          <p className="mt-2.5 font-heading text-2xl font-extrabold text-[#047857] tabular-nums sm:text-3xl">
             {activeProviders.length}
           </p>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Siap menerima dispatch order
+            Siap terima dispatch
           </p>
         </button>
 
@@ -403,22 +401,21 @@ export function AdminPanelClient({
             setActiveTab("reports");
             setReportFilter("unresolved");
           }}
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition-colors hover:border-[#EA580C]"
+          className="surface-card-interactive rounded-2xl p-4 text-left hover:border-[#EA580C]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-              Laporan Terbuka
+              Laporan
             </span>
-            <AlertTriangle
-              className="h-4 w-4 text-[#C2410C]"
-              aria-hidden="true"
-            />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#92400E]">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-2 font-heading text-2xl font-extrabold text-[#0F172A] tabular-nums">
+          <p className="mt-2.5 font-heading text-2xl font-extrabold text-[#0F172A] tabular-nums sm:text-3xl">
             {unresolvedCount}
           </p>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Laporan pelanggan belum selesai
+            Laporan belum selesai
           </p>
         </button>
 
@@ -428,18 +425,17 @@ export function AdminPanelClient({
             setActiveTab("providers");
             setProviderFilter("suspended");
           }}
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition-colors hover:border-[#FECACA]"
+          className="surface-card-interactive rounded-2xl p-4 text-left hover:border-[#FECACA]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
-              Ditolak / Ditangguhkan
+              Nonaktif
             </span>
-            <ShieldAlert
-              className="h-4 w-4 text-[#DC2626]"
-              aria-hidden="true"
-            />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#B91C1C]">
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-2 font-heading text-2xl font-extrabold text-[#B91C1C] tabular-nums">
+          <p className="mt-2.5 font-heading text-2xl font-extrabold text-[#B91C1C] tabular-nums sm:text-3xl">
             {rejectedProviders.length + suspendedProviders.length}
           </p>
           <p className="mt-0.5 text-xs text-[#475569] tabular-nums">

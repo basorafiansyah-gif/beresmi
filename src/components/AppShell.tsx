@@ -171,8 +171,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Lewati ke konten utama
           </a>
 
-          <header className="sticky top-0 z-40 border-b border-[#E2E8F0]/90 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6 sm:py-2.5">
+          <header className="sticky top-0 z-40 border-b border-[#E2E8F0]/90 bg-white/95 pt-[env(safe-area-inset-top)] shadow-[0_1px_3px_rgba(15,23,42,0.03)] backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:h-16">
               <Link
                 href="/"
                 className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] sm:gap-2.5 sm:pr-2"
@@ -324,7 +324,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <main
             id="main-content"
-            className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-3.5 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-12"
+            className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-4 pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 md:py-8 md:pb-14"
           >
             {children}
           </main>

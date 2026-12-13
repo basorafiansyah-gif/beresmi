@@ -44,24 +44,25 @@ export function HistoryClient({
     activeTab === "ongoing" ? ongoingRequests : finishedRequests;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="font-heading text-2xl font-extrabold text-[#0F172A]">
-          {isProvider ? "Riwayat Order Masuk" : "Riwayat Pesanan"}
-        </h1>
-        <p className="mt-1 text-sm text-[#475569]">
-          {isProvider
-            ? "Pantau pesanan aktif di ruang chat dan arsip order yang sudah Anda selesaikan."
-            : "Pantau pesanan yang sedang berlangsung, buka ruang chat aktif, dan lihat riwayat ulasan."}
-        </p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="font-heading text-2xl font-extrabold text-[#0F172A]">
+            {isProvider ? "Riwayat Order Masuk" : "Riwayat Pesanan"}
+          </h1>
+          <p className="mt-1 text-sm text-[#475569]">
+            {isProvider
+              ? "Pantau pesanan aktif di ruang chat dan arsip order yang sudah Anda selesaikan."
+              : "Pantau pesanan yang sedang berlangsung, buka ruang chat aktif, dan lihat riwayat ulasan."}
+          </p>
+        </div>
 
-      {/* 2-Tab Segmented Switcher: Berlangsung & Selesai */}
-      <div
-        role="tablist"
-        aria-label="Filter status riwayat pesanan"
-        className="grid grid-cols-2 gap-1 rounded-2xl border border-[#E2E8F0] bg-[#F1F5F9] p-1"
-      >
+        {/* 2-Tab Segmented Switcher: Berlangsung & Selesai */}
+        <div
+          role="tablist"
+          aria-label="Filter status riwayat pesanan"
+          className="grid grid-cols-2 gap-1 rounded-2xl border border-[#E2E8F0] bg-[#F1F5F9] p-1 sm:w-80 sm:shrink-0"
+        >
         <button
           type="button"
           role="tab"
@@ -124,6 +125,7 @@ export function HistoryClient({
           </span>
         </button>
       </div>
+      </div>
 
       {visibleRequests.length === 0 ? (
         <section className="surface-card rounded-2xl p-8 text-center">
@@ -171,7 +173,11 @@ export function HistoryClient({
                   delay: Math.min(idx * 0.04, 0.16),
                 }}
                 className={`surface-card rounded-2xl p-4 sm:p-5 ${
-                  item.status === "accepted" ? "border-[#047857]" : ""
+                  item.status === "accepted"
+                    ? "border-l-4 border-l-[#047857]"
+                    : item.status === "searching"
+                      ? "border-l-4 border-l-[#EA580C]"
+                      : ""
                 }`}
               >
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">

@@ -362,9 +362,9 @@ export function OnboardingClient() {
   const activeStepMeta = WIZARD_STEPS[step - 1];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-5xl space-y-5">
       {/* Compact Header Banner */}
-      <section className="rounded-2xl bg-[#047857] bg-ops-grid p-4 text-white sm:p-6">
+      <section className="rounded-2xl bg-[#047857] bg-ops-grid p-4 text-white shadow-sm shadow-[#047857]/15 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white">
             <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
@@ -374,7 +374,7 @@ export function OnboardingClient() {
             Langkah {step} / 4
           </span>
         </div>
-        <h1 className="mt-2.5 font-heading text-xl font-extrabold text-white sm:text-2xl">
+        <h1 className="mt-2.5 font-heading text-xl font-extrabold text-white sm:text-2xl lg:text-3xl">
           Lengkapi Profil Penyedia Jasa
         </h1>
         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-white/90 sm:text-sm">
@@ -382,133 +382,156 @@ export function OnboardingClient() {
         </p>
       </section>
 
-      {/* Responsive Visual Stepper (Compact Mobile Bar + 4-Col Desktop Stepper) */}
-      <nav
-        aria-label="Tahapan pendaftaran penyedia jasa"
-        className="surface-card rounded-2xl p-3.5 sm:p-5"
-      >
-        {/* Mobile Compact Progress Header */}
-        <div className="sm:hidden">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-[#0F172A]">
-              {activeStepMeta.id}. {activeStepMeta.title}
-            </span>
-            <span className="font-semibold text-[#047857] tabular-nums">
-              {Math.round((step / 4) * 100)}%
-            </span>
-          </div>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
-            <motion.div
-              style={{ transformOrigin: "left" }}
-              animate={{ scaleX: step / 4 }}
-              transition={SPRING_TACTILE}
-              className="h-full w-full rounded-full bg-[#047857]"
-            />
-          </div>
-          <div className="mt-3 grid grid-cols-4 gap-1.5">
-            {WIZARD_STEPS.map((item) => {
-              const isCurrent = step === item.id;
-              const isCompleted = step > item.id;
-              const isClickable = item.id <= maxVisitedStep || item.id < step;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={!isClickable && !isCurrent}
-                  aria-current={isCurrent ? "step" : undefined}
-                  onClick={() => jumpToStep(item.id)}
-                  className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-1.5 text-xs font-bold transition-colors ${
-                    isCurrent
-                      ? "border-[#047857] bg-[#ECFDF5] text-[#047857]"
-                      : isCompleted
-                        ? "border-[#D1FAE5] bg-[#F0FDF4] text-[#047857]"
-                        : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]"
-                  }`}
-                >
-                  {isCompleted ? (
-                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <span className="tabular-nums">{item.id}</span>
-                  )}
-                  <span className="truncate text-[11px]">{item.shortTitle}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Tablet/Desktop Full 4-Step Bar */}
-        <div className="hidden sm:block">
-          <div className="relative mb-4 h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
-            <motion.div
-              style={{ transformOrigin: "left" }}
-              animate={{ scaleX: Math.max(0.08, progressRatio) }}
-              transition={SPRING_TACTILE}
-              className="h-full w-full bg-[#047857]"
-            />
-          </div>
-
-          <ol className="grid grid-cols-4 gap-2.5">
-            {WIZARD_STEPS.map((item) => {
-              const isCurrent = step === item.id;
-              const isCompleted = step > item.id;
-              const isClickable = item.id <= maxVisitedStep || item.id < step;
-
-              return (
-                <li key={item.id}>
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+        {/* Responsive Visual Stepper (Compact Mobile Bar -> Sticky Vertical Sidebar on Laptop) */}
+        <nav
+          aria-label="Tahapan pendaftaran penyedia jasa"
+          className="surface-card rounded-2xl p-3.5 sm:p-5 lg:sticky lg:top-24 lg:col-span-4"
+        >
+          {/* Mobile & Tablet Compact Progress Header */}
+          <div className="lg:hidden">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-[#0F172A]">
+                {activeStepMeta.id}. {activeStepMeta.title}
+              </span>
+              <span className="font-semibold text-[#047857] tabular-nums">
+                {Math.round((step / 4) * 100)}%
+              </span>
+            </div>
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+              <motion.div
+                style={{ transformOrigin: "left" }}
+                animate={{ scaleX: step / 4 }}
+                transition={SPRING_TACTILE}
+                className="h-full w-full rounded-full bg-[#047857]"
+              />
+            </div>
+            <div className="mt-3 grid grid-cols-4 gap-1.5">
+              {WIZARD_STEPS.map((item) => {
+                const isCurrent = step === item.id;
+                const isCompleted = step > item.id;
+                const isClickable = item.id <= maxVisitedStep || item.id < step;
+                return (
                   <button
+                    key={item.id}
                     type="button"
                     disabled={!isClickable && !isCurrent}
                     aria-current={isCurrent ? "step" : undefined}
                     onClick={() => jumpToStep(item.id)}
-                    className={`flex min-h-[56px] w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${
+                    className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-1.5 text-xs font-bold transition-colors ${
                       isCurrent
-                        ? "border-[#047857] bg-[#ECFDF5]"
+                        ? "border-[#047857] bg-[#ECFDF5] text-[#047857]"
                         : isCompleted
-                          ? "border-[#D1FAE5] bg-[#F0FDF4] hover:border-[#047857]"
-                          : "border-[#E2E8F0] bg-[#F8FAFC] opacity-75"
+                          ? "border-[#D1FAE5] bg-[#F0FDF4] text-[#047857]"
+                          : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]"
                     }`}
                   >
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold tabular-nums ${
-                        isCompleted || isCurrent
-                          ? "bg-[#047857] text-white"
-                          : "border border-[#CBD5E1] bg-white text-[#64748B]"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        item.id
-                      )}
-                    </span>
-                    <span className="min-w-0">
-                      <span
-                        className={`block truncate text-xs font-bold ${
-                          isCurrent || isCompleted
-                            ? "text-[#0F172A]"
-                            : "text-[#64748B]"
-                        }`}
-                      >
-                        {item.shortTitle}
-                      </span>
-                      <span className="mt-0.5 line-clamp-1 block text-xs leading-tight text-[#475569]">
-                        {item.title}
-                      </span>
+                    {isCompleted ? (
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="tabular-nums">{item.id}</span>
+                    )}
+                    <span className="truncate text-[11px]">
+                      {item.shortTitle}
                     </span>
                   </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </nav>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* Main Step Card */}
-      <form
-        onSubmit={handleFinalSubmit}
-        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
-      >
+          {/* Desktop Vertical Stepper Sidebar */}
+          <div className="hidden lg:block">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#64748B]">
+                Tahapan Pendaftaran
+              </p>
+              <span className="text-xs font-extrabold text-[#047857] tabular-nums">
+                {Math.round(progressRatio * 100 || 25)}%
+              </span>
+            </div>
+
+            <ol className="space-y-2.5">
+              {WIZARD_STEPS.map((item) => {
+                const isCurrent = step === item.id;
+                const isCompleted = step > item.id;
+                const isClickable = item.id <= maxVisitedStep || item.id < step;
+
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      disabled={!isClickable && !isCurrent}
+                      aria-current={isCurrent ? "step" : undefined}
+                      onClick={() => jumpToStep(item.id)}
+                      className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
+                        isCurrent
+                          ? "border-[#047857] bg-[#ECFDF5]"
+                          : isCompleted
+                            ? "border-[#D1FAE5] bg-[#F0FDF4] hover:border-[#047857]"
+                            : "border-[#E2E8F0] bg-[#F8FAFC] opacity-75"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold tabular-nums ${
+                          isCompleted || isCurrent
+                            ? "bg-[#047857] text-white"
+                            : "border border-[#CBD5E1] bg-white text-[#64748B]"
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          item.id
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className={`block text-xs font-bold ${
+                            isCurrent || isCompleted
+                              ? "text-[#0F172A]"
+                              : "text-[#64748B]"
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-snug text-[#475569]">
+                          {item.desc}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="mt-4 space-y-2 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B]">
+              <p className="flex items-center gap-2">
+                <CheckCircle2
+                  className="h-3.5 w-3.5 shrink-0 text-[#047857]"
+                  aria-hidden="true"
+                />
+                Gratis biaya pendaftaran mitra
+              </p>
+              <p className="flex items-center gap-2">
+                <ShieldCheck
+                  className="h-3.5 w-3.5 shrink-0 text-[#047857]"
+                  aria-hidden="true"
+                />
+                Diverifikasi langsung oleh Admin
+              </p>
+            </div>
+          </div>
+        </nav>
+
+        {/* Main Step Card */}
+        <form
+          onSubmit={handleFinalSubmit}
+          className="surface-card rounded-2xl p-5 sm:p-6 lg:col-span-8"
+        >
         <AnimatePresence initial={false}>
           {errorMsg && (
             <motion.div
@@ -1296,9 +1319,10 @@ export function OnboardingClient() {
           )}
         </div>
       </form>
+      </div>
 
-      {/* Bottom Step Guide Hint */}
-      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#64748B]">
+      {/* Bottom Step Guide Hint (Mobile only, desktop shows it in sidebar) */}
+      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#64748B] lg:hidden">
         <span className="inline-flex items-center gap-1.5">
           <CheckCircle2 className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
           Gratis biaya pendaftaran

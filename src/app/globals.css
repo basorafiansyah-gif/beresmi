@@ -100,11 +100,27 @@ body {
   background-size: 24px 24px, 24px 24px, 100% 100%;
 }
 
-/* Permukaan kartu mobile yang bersih dan halus */
+/* Permukaan kartu profesional dengan elevasi mikro halus */
 .surface-card {
   background-color: #FFFFFF;
   border: 1px solid #E2E8F0;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 4px 12px -4px rgba(15, 23, 42, 0.03);
+}
+
+.surface-card-interactive {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.surface-card-interactive:hover {
+  border-color: #CBD5E1;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 8px 20px -8px rgba(15, 23, 42, 0.05);
 }
 
 /* Memastikan OpenStreetMap Leaflet terintegrasi rapi dengan kartu */
